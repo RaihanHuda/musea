@@ -1,0 +1,244 @@
+// Interactive classroom edition. Only synthetic catalog entries are downloaded.
+// All mutations are isolated to this origin in the visitor's own browser.
+import {monthDate,pair} from './match.js'
+import {totals} from './rental.js'
+
+const today = () => new Date(Date.now()+7*3600000).toISOString().slice(0,10)
+const check = (condition,message='Tindakan ini tidak tersedia untuk akunmu.') => {
+  if(!condition) throw Error(message)
+}
+const now = () => new Date().toISOString().slice(0,19).replace('T',' ')
+const fresh = async () => {
+  const r=await fetch('./fixtures.json')
+  check(r.ok,'Data contoh belum bisa dimuat. Periksa koneksi lalu coba lagi.')
+  return r.json()
+}
+let initial
+let memory
+let connection
+async function openCatalog() {
+  if (!initial) initial=fresh()
+  if (!connection) connection=new Promise((resolve,reject)=>{
+    const req=indexedDB.open('musea-classroom',1)
+    req.onupgradeneeded=()=>req.result.createObjectStore('sessions')
+    req.onsuccess=()=>resolve(req.result)
+    req.onerror=()=>reject(req.error)
+  }).catch(()=>null)
+  return Promise.all([initial,connection])
+}
+
+function agenda(state) {
+  return state.requests.filter(x=>x.state==='diterima').flatMap(p=>
+    p.terms.slots.map((s,i)=>({art:s.id,room:p.room,date_from:s.from,date_to:s.to,
+      displayed:Number(i===p.current_slot&&p.stage==='kembali')})))
+}
+
+function log(p,actor,action,note='',extra={}) {
+  p.events.push({at:now(),actor,action,note,slot:p.current_slot,...extra})
+}
+function cancel(p,note) {
+  p.state='dibatalkan'
+  p.revision++
+  log(p,null,'dibatalkan',note)
+}
+
+function makeTerms(f,art,room,state,uid) {
+  check(art?.kind==='karya'&&room?.kind==='ruang'&&[art.owner,room.owner].includes(uid))
+  const months=+f.months, start=f.start, rate=+f.rate, shipping=+f.shipping
+  check(f.consent==='1'&&Number.isInteger(months)&&months>=1&&months<=12&&start>=today()&&rate>0&&shipping>=0,'Periksa persetujuan, tanggal dan biaya.')
+  const count=+f.rotate?months:1
+  const slots=[]
+  for (let i=0;i<count;i++) {
+    const a=i?state.items.find(o=>o.id===+f['piece'+i]):art
+    const from=monthDate(start,i)
+    const to=monthDate(start,count===1?months:i+1,-1)
+    check(a?.owner===art.owner&&!slots.some(s=>s.id===a.id),'Cek kembali pilihan rotasi.')
+    slots.push({id:a.id,title:a.title,price:a.price,photo:a.photo,size:a.w+' × '+a.h+' cm',from,to})
+  }
+  const {rent,transport}=totals(rate,months,shipping,count,f.payer)
+  return {start,end:slots.at(-1).to,slots,months,rate,rent,shipping,transport,payer:f.payer,
+    installer:f.installer,delivery:f.delivery,care:f.care,note:f.note||'',commission:+f.commission,
+    artist:art.owner,artistName:art.name,cafe:room.owner,cafeName:room.name,city:room.city,wall:room.title}
+}
+function validate(t,room,state) {
+  const bookings=agenda(state)
+  for(const s of t.slots){
+    const a=state.items.find(o=>o.id===s.id)
+    const m=pair(a,room,{today:today(),bookings})
+    check(a.status==='tersedia'&&room.status==='tersedia'&&m.fits&&m.free.some(([from,to])=>from<=s.from&&to>=s.to),'Ukuran atau periode sewa tidak sesuai.')
+  }
+}
+function advance(p,f,uid) {
+  check(p.state==='diterima' && f.note?.trim())
+  const t=p.terms, act=f.action
+  const {artist:a,cafe:c}=t
+  const phases=['lokasi','tujuan','bayar','lunas','kirim','terima','pasang','kembali','pulang']
+  const actors=[c,a,c,a,a,c,t.installer==='kafe'?c:a,c,a]
+  const i=phases.indexOf(p.stage)
+  log(p,uid,act,f.note,{tracking:f.tracking||'',image:f.photo||null})
+  if(p.incident){
+    check(p.incident===uid&&act==='pulih')
+    p.incident=null
+  } else if(p.cancel_by) {
+    check(p.cancel_by!==uid&&['setujubatal','lanjut'].includes(act))
+    if(act==='setujubatal')p.state='dibatalkan'
+    p.cancel_by=null
+  } else if(act==='kendala') p.incident=uid
+  else if(act==='mintabatal'&&i>=0&&i<=2) p.cancel_by=uid
+  else {
+    check(act===p.stage&&actors[i]===uid)
+    if(i<phases.length-1)p.stage=phases[i+1]
+    else if(p.current_slot+1<t.slots.length) {p.current_slot++;p.stage='kirim'}
+    else {p.stage='selesai';p.state='selesai'}
+  }
+}
+export function update(state,uid,op,f={}) {
+  const {people,items,requests}=state
+  const user=people.find(x=>x.id===uid)
+  const item=id=>items.find(x=>x.id===+id)
+  const mine=p=>p.sender===uid||p.recipient===uid
+  const id=+f.id
+  const d=today()
+  for(const o of items)if(o.exampleDates){
+    o.available_from=d
+    o.available_to=monthDate(d,12)
+  }
+  for(const p of requests) if(p.state==='menunggu'&&p.date_from<d) cancel(p,'Tanggal mulai terlewat.')
+  if(op==='data') return {me:user||null,people,items:items.filter(o=>o.status!=='arsip'||o.owner===uid),
+    today:d,requests:requests.filter(mine),bookings:agenda(state),saved:state.saved[uid]||[],demo:true}
+  if(op==='logout')return {uid:0}
+  if(op==='demo') {
+    check(people.some(x=>x.id===id))
+    return {uid:id}
+  }
+  if(op==='register') {
+    check(f.name?.trim()&&f.city?.trim()&&['seniman','kafe'].includes(f.role))
+    const newId=people.length+1
+    people.push({id:newId,name:f.name.trim(),city:f.city.trim(),role:f.role,contact:'',bio:'',demo:1})
+    return {uid:newId}
+  }
+  check(user,'Pilih peran demo terlebih dahulu.')
+  if(op==='save'){
+    const saved=new Set(state.saved[uid]||[])
+    if(+f.value)saved.add(id)
+    else saved.delete(id)
+    state.saved[uid]=[...saved]
+  } else if(op==='profile'){
+    check(f.name.trim()&&f.city.trim(),'Nama dan kota perlu diisi.')
+    Object.assign(user,{name:f.name.trim(),city:f.city.trim(),bio:f.bio||''})
+    items.filter(o=>o.owner===uid).forEach(o=>o.name=user.name)
+  } else if(op==='listing'||op==='status') {
+    const old=item(id)
+    if(id)check(old?.owner===uid)
+    const active=requests.filter(p=>['menunggu','diterima'].includes(p.state)&&(p.room===id||p.terms.slots.some(s=>s.id===id)))
+    check(!active.some(p=>p.state==='diterima'||op==='listing'),'Selesaikan pengajuan atau sewa sebelum mengubah data ini.')
+    if(op==='status'){
+      check(old&&['tersedia','terjual','arsip'].includes(f.status))
+      old.status=f.status
+      if(f.status!=='tersedia')active.forEach(p=>cancel(p,'Karya atau ruang tidak tersedia.'))
+    } else {
+      const tags=[...new Set(f.tags.split(',').map(s=>s.trim()).filter(Boolean))]
+      check(tags.length>=1&&tags.length<=10,'Masukkan 1–10 tag.')
+      check(f.start<=f.end&&f.end>=d,'Periode tidak sesuai.')
+      const photo=f.photo||old?.photo
+      check(photo,'Pilih gambar terlebih dahulu.')
+      const o={id:id||items.length+1,owner:uid,name:user.name,kind:user.role==='kafe'?'ruang':'karya',
+        title:f.title,category:f.category,city:f.city,w:+f.w,h:+f.h,description:f.description||'',
+        tags,price:+f.price||0,commission:+f.commission||0,rent:+f.rent,area:f.area?JSON.parse(f.area):null,
+        status:old?.status||'tersedia',photo,available_from:f.start,available_to:f.end,demo:1,exampleDates:false}
+      if(old)Object.assign(old,o)
+      else items.unshift(o)
+      return {id:o.id}
+    }
+  } else {
+    const p=requests.find(x=>x.id===id)
+    if(op!=='propose')check(p&&mine(p)&&p.revision===+f.revision,'Muat ulang untuk melihat versi terakhir.')
+    if(op==='propose'||op==='counter'){
+      const art=item(f.art),room=item(f.room)
+      if(op==='counter')check(p.recipient===uid&&p.state==='menunggu'&&p.art===art.id&&p.room===room.id)
+      else check(!requests.some(x=>x.art===art.id&&x.room===room.id&&x.state==='menunggu'),'Tawaran sudah ada. Lihat pengajuan di Studio.')
+      const terms=makeTerms(f,art,room,state,uid)
+      validate(terms,room,state)
+      const offer=op==='counter'?p:{id:requests.length+1,events:[],state:'menunggu',stage:'menunggu',current_slot:0,revision:0}
+      Object.assign(offer,{terms,sender:uid,recipient:uid===art.owner?room.owner:art.owner,art:art.id,room:room.id,
+        date_from:terms.start,date_to:terms.end,commission:terms.commission,price:art.price,note:terms.note})
+      offer.revision++
+      log(offer,uid,op==='counter'?'revisi':'diajukan',terms.note,{terms})
+      if(op==='propose')requests.unshift(offer)
+      return {id:offer.id}
+    }
+    if(op==='respond'){
+      check(p.state==='menunggu'&&(p.sender===uid?f.state==='dibatalkan':['diterima','ditolak'].includes(f.state)))
+      if(f.state==='diterima'){
+        check(f.consent==='1')
+        validate(p.terms,item(p.room),state)
+        for(const other of requests){
+          if(other===p||other.state!=='menunggu')continue
+          const clash=p.terms.slots.some(a=>other.terms.slots.some(b=>
+            (p.room===other.room||a.id===b.id)&&a.from<=b.to&&a.to>=b.from))
+          if(clash)cancel(other,'Jadwal bertabrakan dengan sewa lain.')
+        }
+        p.stage='lokasi'
+      }
+      p.state=f.state
+      log(p,uid,f.state,f.note)
+    } else if(op==='progress')advance(p,f,uid)
+    else throw Error('Tindakan tidak dikenali.')
+    p.revision++
+  }
+  return {ok:true}
+}
+
+async function readPhoto(file) {
+  if(!file?.size)return null
+  check(file.size<=6291456&&['image/png','image/jpeg','image/webp'].includes(file.type),'Gunakan JPEG, PNG atau WebP hingga 6 MB.')
+  const bitmap=await createImageBitmap(file)
+  const canvas=document.createElement('canvas')
+  const scale=Math.min(1,1440/Math.max(bitmap.width,bitmap.height))
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale))
+  canvas.height=Math.max(1,Math.round(bitmap.height*scale))
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle='white'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height)
+  bitmap.close()
+  return canvas.toDataURL('image/jpeg',.84)
+}
+
+export async function request(op,fields) {
+  const [seed,db]=await openCatalog()
+  const f=fields instanceof FormData?Object.fromEntries(fields):{...fields}
+  if(f.photo) f.photo=await readPhoto(f.photo)
+  const uid=Number(sessionStorage.getItem('musea-actor'))||0
+  const create=()=>({...structuredClone(seed),requests:[],saved:{}})
+  function run(state) {
+    if(!state){
+      state=create()
+      for(const o of state.items)o.exampleDates=true
+    }
+    return {result:update(state,uid,op,f),state}
+  }
+  let result
+  if(!db){
+    const out=run(memory&&structuredClone(memory))
+    memory=out.state
+    result=out.result
+  } else {
+    result=await new Promise((resolve,reject)=>{
+      const tx=db.transaction('sessions',op==='data'?'readonly':'readwrite')
+      const store=tx.objectStore('sessions')
+      const req=store.get('classroom')
+      let out
+      req.onsuccess=()=>{
+        try{
+          out=run(req.result)
+          if(op!=='data')store.put(out.state,'classroom')
+        }catch(e){reject(e);tx.abort()}
+      }
+      tx.oncomplete=()=>resolve(out.result)
+      tx.onabort=()=>reject(Error('Data tidak dapat disimpan. Periksa kapasitas penyimpanan browser.'))
+    })
+  }
+  if(result.uid!==undefined)sessionStorage.setItem('musea-actor',String(result.uid))
+  return result
+}

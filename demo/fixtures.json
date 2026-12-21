@@ -1,0 +1,369 @@
+{
+    "people": [
+        {
+            "id": 1,
+            "name": "Nala Pratiwi",
+            "city": "Jakarta Selatan",
+            "role": "seniman",
+            "bio": "Lukisan lanskap yang berawal dari perjalanan saya mengunjungi keluarga di Bali.",
+            "contact": "",
+            "demo": 1
+        },
+        {
+            "id": 2,
+            "name": "Bima Arga",
+            "city": "Bandung",
+            "role": "seniman",
+            "bio": "Cat akrilik dan tinta di atas linen. Saya suka membiarkan bekas kuas tetap terlihat.",
+            "contact": "",
+            "demo": 1
+        },
+        {
+            "id": 3,
+            "name": "Ratri Ayu",
+            "city": "Yogyakarta",
+            "role": "seniman",
+            "bio": "Saya melukis orang-orang yang saya temui di rumah, pasar, dan warung.",
+            "contact": "",
+            "demo": 1
+        },
+        {
+            "id": 4,
+            "name": "Tio Adi",
+            "city": "Jakarta Barat",
+            "role": "seniman",
+            "bio": "Fotografi pesisir dan kehidupan di antara dua pasang air laut.",
+            "contact": "",
+            "demo": 1
+        },
+        {
+            "id": 5,
+            "name": "Kopi Sela",
+            "city": "Jakarta Selatan",
+            "role": "kafe",
+            "bio": "Kedai dengan bangku hijau panjang dan cahaya sore. Pemasangan bisa dilakukan sebelum kedai buka.",
+            "contact": "",
+            "demo": 1
+        },
+        {
+            "id": 6,
+            "name": "Teras Pagi",
+            "city": "Bandung",
+            "role": "kafe",
+            "bio": "Kafe kecil dengan dinding putih dan meja kayu. Kami menyukai karya dengan sapuan warna yang kuat.",
+            "contact": "",
+            "demo": 1
+        },
+        {
+            "id": 7,
+            "name": "Ruang Seduh",
+            "city": "Jakarta Barat",
+            "role": "kafe",
+            "bio": "Kedai kopi dengan furnitur rotan dan koleksi buku lama.",
+            "contact": "",
+            "demo": 1
+        },
+        {
+            "id": 8,
+            "name": "Rumah Sore",
+            "city": "Yogyakarta",
+            "role": "kafe",
+            "bio": "Restoran keluarga dengan dinding terakota dan kursi dekat jendela.",
+            "contact": "",
+            "demo": 1
+        }
+    ],
+    "items": [
+        {
+            "id": 11,
+            "owner": 8,
+            "kind": "ruang",
+            "title": "Ruang makan utama",
+            "category": "Restoran",
+            "description": "Dinding di antara dua lampu rotan. Kami menyediakan pengait dan membantu pemasangan.",
+            "photo": "assets/ruang4.webp",
+            "city": "Yogyakarta",
+            "w": 160,
+            "h": 100,
+            "tags": [
+                "Potret",
+                "Tropis",
+                "Jingga",
+                "Botani"
+            ],
+            "price": 0,
+            "commission": 15,
+            "area": [
+                0.474,
+                0.339,
+                0.55
+            ],
+            "status": "tersedia",
+            "rent": 250000,
+            "name": "Rumah Sore",
+            "demo": 1
+        },
+        {
+            "id": 10,
+            "owner": 7,
+            "kind": "ruang",
+            "title": "Sudut baca",
+            "category": "Kedai kopi",
+            "description": "Dinding hijau tua di sudut baca, di antara lampu gantung dan lemari.",
+            "photo": "assets/ruang3.webp",
+            "city": "Jakarta Barat",
+            "w": 180,
+            "h": 110,
+            "tags": [
+                "Monokrom",
+                "Tenang",
+                "Alam",
+                "Potret"
+            ],
+            "price": 0,
+            "commission": 10,
+            "area": [
+                0.5,
+                0.333,
+                0.643
+            ],
+            "status": "tersedia",
+            "rent": 250000,
+            "name": "Ruang Seduh",
+            "demo": 1
+        },
+        {
+            "id": 9,
+            "owner": 6,
+            "kind": "ruang",
+            "title": "Meja dekat jendela",
+            "category": "Kafe",
+            "description": "Cahaya alami sepanjang pagi. Tersedia rel gantung untuk satu karya.",
+            "photo": "assets/ruang2.webp",
+            "city": "Bandung",
+            "w": 170,
+            "h": 105,
+            "tags": [
+                "Minimalis",
+                "Biru",
+                "Modern",
+                "Abstrak"
+            ],
+            "price": 0,
+            "commission": 12,
+            "area": [
+                0.574,
+                0.327,
+                0.55
+            ],
+            "status": "tersedia",
+            "rent": 250000,
+            "name": "Teras Pagi",
+            "demo": 1
+        },
+        {
+            "id": 8,
+            "owner": 5,
+            "kind": "ruang",
+            "title": "Dinding bangku panjang",
+            "category": "Kafe",
+            "description": "Dinding di atas bangku utama. Bawa karya berbingkai dengan tali gantung.",
+            "photo": "assets/ruang1.webp",
+            "city": "Jakarta Selatan",
+            "w": 200,
+            "h": 115,
+            "tags": [
+                "Alam",
+                "Hijau",
+                "Lanskap",
+                "Hangat"
+            ],
+            "price": 0,
+            "commission": 10,
+            "area": [
+                0.545,
+                0.352,
+                0.663
+            ],
+            "status": "tersedia",
+            "rent": 250000,
+            "name": "Kopi Sela",
+            "demo": 1
+        },
+        {
+            "id": 7,
+            "owner": 1,
+            "kind": "karya",
+            "title": "Menjelang Pulang",
+            "category": "Cat minyak",
+            "description": "Petak sawah di kaki gunung berubah keemasan beberapa menit sebelum matahari terbenam.",
+            "photo": "assets/seni7.webp",
+            "city": "Jakarta Selatan",
+            "w": 150,
+            "h": 80,
+            "tags": [
+                "Alam",
+                "Hangat",
+                "Hijau",
+                "Lanskap"
+            ],
+            "price": 3750000,
+            "commission": 0,
+            "area": null,
+            "status": "tersedia",
+            "rent": 300000,
+            "name": "Nala Pratiwi",
+            "demo": 1
+        },
+        {
+            "id": 6,
+            "owner": 1,
+            "kind": "karya",
+            "title": "Pasang Sore",
+            "category": "Cat minyak",
+            "description": "Sore hari di tepi pantai. Kuas pendek dan pisau palet membentuk garis-garis putih di ujung ombak.",
+            "photo": "assets/seni6.webp",
+            "city": "Jakarta Selatan",
+            "w": 105,
+            "h": 105,
+            "tags": [
+                "Biru",
+                "Laut",
+                "Alam",
+                "Lanskap"
+            ],
+            "price": 2850000,
+            "commission": 0,
+            "area": null,
+            "status": "tersedia",
+            "rent": 250000,
+            "name": "Nala Pratiwi",
+            "demo": 1
+        },
+        {
+            "id": 5,
+            "owner": 3,
+            "kind": "karya",
+            "title": "Kamboja di Halaman",
+            "category": "Kolase",
+            "description": "Potongan kertas berwarna mengikuti susunan daun dan bunga di halaman rumah nenek.",
+            "photo": "assets/seni5.webp",
+            "city": "Yogyakarta",
+            "w": 55,
+            "h": 55,
+            "tags": [
+                "Botani",
+                "Merah muda",
+                "Tropis",
+                "Hijau"
+            ],
+            "price": 1200000,
+            "commission": 0,
+            "area": null,
+            "status": "tersedia",
+            "rent": 130000,
+            "name": "Ratri Ayu",
+            "demo": 1
+        },
+        {
+            "id": 4,
+            "owner": 4,
+            "kind": "karya",
+            "title": "Sebelum Berlayar",
+            "category": "Fotografi",
+            "description": "Tiga perahu menunggu kabut pagi surut sebelum berangkat ke laut. Cetak pigmen di atas kertas katun.",
+            "photo": "assets/seni4.webp",
+            "city": "Jakarta Barat",
+            "w": 65,
+            "h": 65,
+            "tags": [
+                "Monokrom",
+                "Laut",
+                "Minimalis",
+                "Tenang"
+            ],
+            "price": 950000,
+            "commission": 0,
+            "area": null,
+            "status": "tersedia",
+            "rent": 100000,
+            "name": "Tio Adi",
+            "demo": 1
+        },
+        {
+            "id": 3,
+            "owner": 3,
+            "kind": "karya",
+            "title": "Jendela Jingga",
+            "category": "Cat minyak",
+            "description": "Seseorang menunggu di meja makan. Di sampingnya, buah jeruk dan daun monstera menangkap terang dari jendela.",
+            "photo": "assets/seni3.webp",
+            "city": "Yogyakarta",
+            "w": 70,
+            "h": 70,
+            "tags": [
+                "Potret",
+                "Jingga",
+                "Hangat",
+                "Tropis"
+            ],
+            "price": 1650000,
+            "commission": 0,
+            "area": null,
+            "status": "tersedia",
+            "rent": 180000,
+            "name": "Ratri Ayu",
+            "demo": 1
+        },
+        {
+            "id": 2,
+            "owner": 2,
+            "kind": "karya",
+            "title": "Arus Biru",
+            "category": "Akrilik",
+            "description": "Saya menarik kuas lebar dari sudut bawah kanvas. Garis tinta tipis menyusuri sisa warna biru di atas linen.",
+            "photo": "assets/seni2.webp",
+            "city": "Bandung",
+            "w": 90,
+            "h": 90,
+            "tags": [
+                "Biru",
+                "Abstrak",
+                "Minimalis",
+                "Modern"
+            ],
+            "price": 2400000,
+            "commission": 0,
+            "area": null,
+            "status": "tersedia",
+            "rent": 220000,
+            "name": "Bima Arga",
+            "demo": 1
+        },
+        {
+            "id": 1,
+            "owner": 1,
+            "kind": "karya",
+            "title": "Pagi di Tegallalang",
+            "category": "Cat minyak",
+            "description": "Pondok kecil di sela sawah. Kabut tipis masih menutup sebagian lereng saat matahari menyentuh daun padi.",
+            "photo": "assets/seni1.webp",
+            "city": "Jakarta Selatan",
+            "w": 80,
+            "h": 80,
+            "tags": [
+                "Hijau",
+                "Alam",
+                "Lanskap",
+                "Tropis"
+            ],
+            "price": 1850000,
+            "commission": 0,
+            "area": null,
+            "status": "tersedia",
+            "rent": 150000,
+            "name": "Nala Pratiwi",
+            "demo": 1
+        }
+    ]
+}

@@ -73,3 +73,11 @@ Jika PHP hanya ada di MAMP, tetapkan `PHP_BIN` ke lokasi PHP sebelum tes. Contoh
 ## Cakupan prototipe
 
 Transfer, pembayaran ongkir, pemesanan kurir, pemeriksaan kondisi fisik dan penyelesaian keluhan dilakukan oleh mitra. Aplikasi menyimpan konfirmasi dan catatan. Untuk penggunaan publik masih perlu penyiapan hosting HTTPS, pemulihan akun, pembatasan percobaan login, pencadangan data, moderasi dan prosedur menangani sengketa. Matikan mode demo dan gunakan basis data baru untuk penggunaan publik.
+
+## Demo di Vercel
+
+Versi publik untuk presentasi memakai data fiktif dari `demo/fixtures.json`. Pilih **Masuk**, lalu **Seniman** atau **Pemilik kafe**. Kamu bisa berpindah peran di halaman penawaran tanpa mengirim data ke mitra sungguhan. Perubahan disimpan di IndexedDB browser yang dipakai. Simulasi ini tidak menyinkronkan perubahan antarperangkat.
+
+Jalankan `node demo/build.mjs` dari folder proyek untuk menghasilkan `dist/`. Periksa hasil dengan `node tests/demo.mjs`. Vercel dapat membangun versi ini dari akar repo menggunakan `vercel.json`. Untuk Vercel Drop, pilih isi `dist/` atau arsip ZIP yang memiliki `index.html` langsung di akarnya. Unggah hanya hasil build. Folder PHP, sesi, bukti transaksi, dan basis data pribadi tidak disertakan.
+
+QR untuk karya dan profil contoh bisa dibuka dari perangkat lain. Entri tambahan hanya dapat diakses di browser yang membuatnya. Gunakan versi PHP dan SQLite untuk menguji login, hak akses dan database bersama.

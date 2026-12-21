@@ -1,0 +1,43 @@
+// Run after "node demo/build.mjs".
+import {readFile} from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import {update} from '../dist/demo.js'
+
+const seed=JSON.parse(await readFile(new URL('../dist/fixtures.json',import.meta.url),'utf8'))
+assert.equal(seed.people.length,8)
+assert.equal(seed.items.length,11)
+assert.ok(!/password|@example|token|email|api\.php/.test(JSON.stringify(seed)))
+const state={...seed,saved:{},requests:[]}
+for(const item of state.items)item.exampleDates=true
+const handle=(uid,op='data',args={})=>update(state,uid,op,args)
+const d=handle(0)
+assert.equal(d.me,null)
+assert.equal(handle(0,'demo',{id:5}).uid,5)
+const offer={art:7,room:8,start:d.today,months:'2',rotate:'1',piece1:'6',commission:'10',rate:'225000',shipping:'50000',payer:'kafe',installer:'kafe',delivery:'kurir',care:'Terbungkus',consent:'1'}
+const {id}=handle(5,'propose',offer)
+assert.equal(handle(1).requests[0].terms.rent,450000)
+assert.equal(handle(2).requests.length,0)
+handle(1,'counter',{...offer,id,rate:'250000',revision:1})
+assert.equal(handle(5).requests[0].terms.transport,100000)
+handle(5,'respond',{id,revision:2,state:'diterima',consent:'1'})
+assert.equal(handle(5).requests[0].terms.rent,500000)
+assert.equal(handle(0).bookings.length,2)
+let revision=3
+const move=(uid,action)=>handle(uid,'progress',{id,revision:revision++,action,note:'Simulasi'})
+move(5,'lokasi')
+move(1,'tujuan')
+move(5,'bayar')
+move(1,'lunas')
+for(let i=0;i<2;i++){
+  move(1,'kirim')
+  move(5,'terima')
+  move(5,'pasang')
+  assert.equal(handle(0).bookings[i].displayed,1)
+  move(5,'kembali')
+  move(1,'pulang')
+}
+assert.equal(handle(1).requests[0].state,'selesai')
+assert.equal(handle(0).bookings.length,0)
+const account=handle(0,'register',{role:'seniman',name:'Studio',city:'Bogor'})
+assert.equal(handle(account.uid).me.name,'Studio')
+console.log('OK · demo roles, schedule, offer, counteroffer, total, approval, two artwork handovers and local profile')
