@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="theme-color" content="#fcfbf7">
+ <meta name="description" content="Cari karya seniman lokal untuk dinding kafemu, atau ajukan lukisan ke ruang pamer yang tersedia di kotamu.">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; script-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+ <title>Musea · Karya seni dan ruang pamer</title>
+ <link rel="icon" href="logo.svg" type="image/svg+xml">
+ <link rel="preload" href="vendor/serif.woff2" as="font" crossorigin>
+ <link rel="preload" href="assets/hero.webp" as="image">
+ <link rel="stylesheet" href="style.css">
+ <link rel="stylesheet" href="rental.css">
+ <script defer src="vendor/qrcode.js"></script>
+ <script type="module" src="app.js"></script>
+</head>
+<body>
+ <a class="skip" href="#utama">Ke konten utama</a>
+ <header id="header"></header>
+ <main id="utama" tabindex="-1"><p class="wrap page">Membuka galeri…</p></main>
+ <footer id="footer"></footer>
+ <dialog id="dialog" aria-labelledby="modal-title"></dialog>
+ <div id="notice" role="status" aria-live="polite"></div>
+ <noscript>Aktifkan JavaScript untuk melihat katalog Musea.</noscript>
+</body>
+</html>

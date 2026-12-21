@@ -1,0 +1,546 @@
+import {rentals} from './rental.js'
+import {icons} from './icons.js'
+import {normal, searchText, pair, matches} from './match.js'
+const $=(s,inEl=document)=>inEl.querySelector(s)
+const $$=(s,inEl=document)=>[...inEl.querySelectorAll(s)]
+const main=$('#utama'), dialog=$('#dialog')
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+const rupiah=v=>v?'Rp'+Number(v).toLocaleString('id-ID'):'Harga atas permintaan'
+const dt=d=>new Date(d+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})
+const range=(a,b)=>dt(a)+' – '+dt(b)
+const dims=o=>o.w+' × '+o.h+' cm'
+const icon=(name,size=20)=>`<svg aria-hidden="true" class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${(icons[name]||[]).map(([t,attr])=>`<${t} ${Object.entries(attr).map(([k,v])=>k+'="'+v+'"').join(' ')}/>`).join('')}</svg>`
+const btn=(act,label,style='btn',id='')=>`<button class="${style}" type="button" data-act="${act}" data-id="${id}">${label}</button>`
+const ib=(act,ico,label,id='',style='ib')=>`<button type="button" class="${style}" aria-label="${label}" title="${label}" data-act="${act}" data-id="${id}">${icon(ico)}</button>`
+const opts=(values,value)=>values.map(([k,n])=>`<option value="${esc(k)}" ${k==value?'selected':''}>${esc(n)}</option>`).join('')
+const select=(name,values,value,aria='')=>`<select name="${name}" aria-label="${esc(aria||name)}">${opts(values,value)}</select>`
+const img=(o,cls='')=>`<img class="${cls}" loading="lazy" src="${esc(o.photo)}" alt="${esc(o.title)}">`
+const tags=o=>`<div class="tags">${o.tags.map(t=>`<a href="#/${o.kind}?q=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>`
+const logo=`<a class="brand" href="#/" aria-label="Musea, beranda"><img src="logo.svg" alt="">Musea</a>`
+const nav=[['','Beranda'],['karya','Karya Seni'],['ruang','Ruang Pamer'],['match','Match'],['panduan','Cara Kerja']]
+let data,me,toastTimer,unbind=()=>{},activeFilter,globalBusy=false,refreshNo=0
+const item=id=>data.items.find(x=>x.id===+id)
+const person=id=>data.people.find(x=>x.id===+id)
+const mine=()=>data.items.filter(x=>x.owner===me?.id)
+const items=k=>data.items.filter(x=>x.kind===k&&x.status!=='arsip')
+const path=()=>location.hash.slice(2).split('?')[0].split('/')
+const params=()=>new URLSearchParams(location.hash.split('?')[1]||'')
+const route=url=>{close();if(location.hash==='#/'+url)render();else location.hash='/'+url}
+const roleLabel=role=>role==='seniman'?'Seniman':'Pemilik tempat'
+function flash(text) {
+  const el=$('#notice');el.textContent=text;el.classList.add('show')
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3200)
+}
+function close(){if(dialog.open)dialog.close();document.body.classList.remove('locked')}
+function modal(title,content,cls=''){
+  dialog.className=cls
+  dialog.innerHTML=`<div class="modalBody"><div class="modalHeading"><h2 id="modal-title">${esc(title)}</h2>${ib('close','X','Tutup')}</div>${content}<div class="error" role="alert"></div></div>`
+  if(!dialog.open)dialog.showModal()
+  document.body.classList.add('locked');dialog.scrollTop=0
+}
+dialog.addEventListener('cancel',()=>document.body.classList.remove('locked'))
+dialog.addEventListener('click',e=>{if(e.target===dialog)close()})
+async function request(op,fields) {
+  let options={cache:'no-store'}
+  if(fields){
+    const form=fields instanceof FormData?fields:new FormData()
+    if(form!==fields)for(const [k,v] of Object.entries(fields))form.set(k,v)
+    options={method:'POST',headers:{'X-CSRF':data.token},body:form}
+  }
+  let r
+  try{r=await fetch('api.php?do='+op,options)}catch{throw Error('Tidak terhubung ke server. Periksa koneksi lalu coba lagi.')}
+  if(!r.headers.get('Content-Type')?.includes('json'))throw Error('Buka Musea melalui server PHP. Jalankan pintasan di folder proyek.')
+  const res=await r.json()
+  if(!r.ok)throw Error(res.error||'Permintaan belum berhasil.')
+  return res
+}
+async function load(){
+  const seq=++refreshNo
+  const fresh=await request('data')
+  if(seq===refreshNo){data=fresh;me=data.me}
+}
+async function save(op,values,message,to){
+  if(globalBusy)return
+  globalBusy=true
+  try{
+    const result=await request(op,values)
+    await load();close()
+    if(['login','register','demo'].includes(op)&&afterAuth&&me){
+      const intent=afterAuth
+      afterAuth=null
+      render(false)
+      if(intent.type==='offer')offer(intent.value)
+      else{
+        const [a,r]=intent.value.split('-').map(item)
+        if(a&&r&&(a.owner===me.id||r.owner===me.id))leases().proposal(intent.value)
+        else if(a&&r)offer(me.role==='kafe'?a.id:r.id)
+      }
+      return
+    }
+    afterAuth=null
+    if(to!==undefined)route(typeof to==='function'?to(result):to)
+    else render(false)
+    flash(message)
+  }finally{globalBusy=false}
+}
+function problem(e){const error=$('.error',dialog);if(dialog.open&&error){error.textContent=e.message;error.scrollIntoView({block:'nearest'})}else flash(e.message)}
+const leases=()=>rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,person,data,me,blank,contactLink})
+const pageTitle={karya:'Karya seni',ruang:'Ruang pamer',match:'Match',panduan:'Cara kerja',studio:'Studio',simpan:'Tersimpan',profil:'Profil',preview:'Coba di dinding',kerja:'Kerja sama'}
+function chrome(active){
+  const pending=data.requests.filter(x=>x.state==='menunggu'&&x.recipient===me?.id).length
+  $('#header').innerHTML=`<div class="wrap head">${logo}<nav id="nav">${nav.map(([link,n])=>`<a href="#/${link}" ${active===link?'aria-current="page"':''}>${link==='match'?icon('Sparkles',16):''}${n}</a>`).join('')}</nav>
+  <div class="tools">${ib('search','Search','Cari di Musea')}<a class="ib" href="#/simpan" aria-label="Tersimpan" title="Tersimpan">${icon('Heart')}</a><span class="divider"></span>
+   ${me?`<a href="#/studio" class="btn small dark">${icon('PanelsTopLeft',17)} Studio${pending?' ('+pending+')':''}</a>`:btn('login','Masuk','btn small dark')}
+   <button class="ib burger" data-act="menu" aria-label="Buka navigasi" aria-expanded="false" aria-controls="nav">${icon('Menu',24)}</button>
+  </div></div>`
+  $('#footer').innerHTML=`<div class="wrap"><div class="footTop">${logo}<div class="row">${nav.slice(1).map(([link,n])=>`<a href="#/${link}">${n}</a>`).join('')}</div></div>
+    <div class="footBottom"><span>© ${new Date().getFullYear()} Musea</span>${data.people.some(p=>p.demo)?'<span>Mode demo · Profil, tempat, dan karya contoh bersifat fiktif.</span>':''}</div></div>`
+}
+function favorite(id) {
+  try{return me?data.saved.includes(id):JSON.parse(localStorage.getItem('musea-saved')||'[]').includes(id)}catch{return false}
+}
+function heart(id){
+  const on=favorite(id)
+  return `<button type="button" class="heart ib" data-act="heart" data-id="${id}" aria-pressed="${on}" aria-label="${on?'Hapus dari simpanan':'Simpan'} ${esc(item(id).title)}">${icon('Heart',18)}</button>`
+}
+async function saveHeart(id){
+  const wanted=!favorite(id)
+  if(me){
+    await request('save',{id,value:+wanted})
+    data.saved=data.saved.filter(n=>n!==id)
+    if(wanted)data.saved.push(id)
+  }else{
+    const ids=data.items.filter(x=>x.id!==id&&favorite(x.id)).map(o=>o.id)
+    if(wanted)ids.push(id)
+    localStorage.setItem('musea-saved',JSON.stringify(ids))
+  }
+  if(path()[0]==='simpan')render(false)
+  else $$('.heart[data-id="'+id+'"]').forEach(b=>b.outerHTML=heart(id))
+  flash(wanted?'Ditambahkan ke Tersimpan':'Dihapus dari Tersimpan')
+}
+function card(o,extra=''){
+  const room=o.kind==='ruang'
+  const badge=o.status==='terjual'?'Terjual':o.available_to<data.today?'Periode berakhir':''
+  return `<article class="tile ${room?'room':''}"><div class="cover"><a href="#/${o.kind}/${o.id}" aria-label="${esc(o.title)}">${img(o)}</a>${heart(o.id)}${badge?`<span class="badge">${badge}</span>`:''}</div>
+  <div class="tileText"><h3><a href="#/${o.kind}/${o.id}">${esc(room?o.name:o.title)}</a></h3>
+  <p>${room?icon('MapPin',15)+' '+esc(o.city):esc(o.name)} <span>·</span> ${room?esc(o.title):esc(o.category)}</p>
+  <div class="tileInfo">${room?dims(o):rupiah(o.rent)+'/bln'}<span>${room?'Anggaran '+rupiah(o.rent)+'/bln':dims(o)}</span></div></div>${extra}</article>`
+}
+const grid=(list,cls='')=>`<div class="gallery ${cls}">${list.map(x=>card(x)).join('')}</div>`
+const blank=(title,sub='',cta='')=>`<div class="blank">${icon('Frame',30)}<h2>${esc(title)}</h2><p>${esc(sub)}</p>${cta}</div>`
+function home(){
+ const artworks=items('karya'),rooms=items('ruang')
+ const featured=artworks.filter(x=>x.status==='tersedia').sort((a,b)=>a.id-b.id).slice(0,4)
+ const walls=rooms.filter(x=>x.status==='tersedia').sort((a,b)=>a.id-b.id).slice(0,3)
+ const demoPair=[item(7),item(8)].every(o=>o?.demo&&o.status==='tersedia')?'7/8':''
+ return `<section class="hero">
+   <div class="wrap heroInside"><div class="heroText"><h1>Temukan ruang<br>untuk <em>karyamu.</em></h1>
+   <p>Sewakan karyamu ke kafe lokal atau pilih lukisan baru untuk dindingmu setiap bulan.</p>
+   <div class="row"><a class="btn ivory" href="#/karya">Jelajahi Karya</a><a class="btn glass" href="#/ruang">Cari Ruang Pamer</a></div></div>
+   ${demoPair?`<a class="spot" href="#/karya/7" aria-label="Lihat karya Menjelang Pulang"><span></span><i>Menjelang Pulang</i></a>`:''}
+   ${rooms.length&&artworks.length?`<a href="#/preview/${demoPair}" class="previewLink">${icon('ScanLine',19)}Coba di Dinding</a>`:''}</div>
+ </section>
+ <div class="wrap"><section class="section"><div class="sectionTop"><h2>Karya pilihan</h2><a href="#/karya">Lihat semua ${icon('ChevronRight',17)}</a></div>
+ ${featured.length?grid(featured):blank('Belum ada karya','Jadilah seniman pertama yang mengunggah karya.',btn(me?'studio':'register','Mulai','btn dark'))}</section>
+ <section class="section separated"><div class="sectionTop"><h2>Ruang pamer</h2><a href="#/ruang">Lihat semua ${icon('ChevronRight',17)}</a></div>
+ ${walls.length?grid(walls,'three'):blank('Belum ada ruang pamer','Daftarkan dinding yang tersedia di kafemu.',btn(me?'studio':'register','Mulai','btn dark'))}</section>
+ <section class="promo"><div class="promoImg"></div><div><span class="label">${icon('Sparkles',18)} MUSEA MATCH</span><h2>Lukisan mana yang cocok di sini?</h2><p>Pilih dinding untuk melihat lukisan yang muat dan tersedia setidaknya satu bulan.</p><a class="btn ivory" href="#/match">Coba Match</a></div></section></div>`
+}
+function catalog(kind){
+ const isArt=kind==='karya',all=items(kind),q=params().get('q')||''
+ const unique=f=>[...new Set(all.map(x=>x[f]))].sort().map(v=>[v,v])
+ const name=isArt?'Karya seni':'Ruang pamer'
+ const cats=unique('category')
+ main.innerHTML=`<div class="wrap page"><h1>${name}</h1>
+ <div class="filters"><label class="search">${icon('Search')}<input type="search" id="q" placeholder="${isArt?'Cari judul, seniman, atau tag':'Cari kafe, kota, atau tag'}" aria-label="Cari" value="${esc(q)}"></label>
+ ${select('city',[['','Semua kota'],...unique('city')],'','Kota')}
+ ${select('category',[['',isArt?'Semua medium':'Semua tempat'],...cats],'','Kategori')}
+ ${select('sort',[['recent','Terbaru'],['az','Nama A–Z'],['low',isArt?'Sewa terendah':'Anggaran terendah'],['high',isArt?'Sewa tertinggi':'Anggaran tertinggi']],'','Urutkan')}</div>
+ <div class="row suggestions">${[...new Set(all.flatMap(x=>x.tags))].slice(0,9).map(t=>btn('tag',esc(t),'chip',esc(t))).join('')}</div>
+ <div id="found" aria-live="polite"></div></div>`
+ const input=$('#q')
+ activeFilter=()=>{
+  const f=k=>$('[name="'+k+'"]').value
+  const terms=searchText(input.value)
+  const list=all.filter(o=>{
+    const hay=searchText([o.title,o.city,o.name,o.category,o.description,...o.tags].join(' ')).join(' ')
+    return terms.every(term=>hay.includes(term))&&(!f('city')||f('city')===o.city)&&(!f('category')||f('category')===o.category)
+  })
+  const prop='rent'
+  if(f('sort')==='az')list.sort((a,b)=>a.title.localeCompare(b.title))
+  if(['low','high'].includes(f('sort')))list.sort((a,b)=>(a[prop]-b[prop])*(f('sort')==='low'?1:-1))
+  $$('.suggestions button').forEach(b=>b.setAttribute('aria-pressed',terms.includes(normal(b.dataset.id))))
+  $('#found').innerHTML=`<p class="count">${list.length} ${isArt?'karya':'ruang pamer'}</p>`+(list.length?grid(list,isArt?'':'three'):blank('Belum ada yang cocok','Coba kurangi tag atau ubah filter.',btn('reset','Hapus filter','btn line')))
+ }
+ input.oninput=activeFilter;$$('.filters select').forEach(el=>el.onchange=activeFilter);activeFilter()
+}
+function searchModal(kind='karya'){
+  modal('Pencarian',`<form data-form="search" class="stack">
+  <div class="segments"><label><input type="radio" name="type" value="karya" ${kind==='karya'?'checked':''}>Karya seni</label><label><input type="radio" name="type" value="ruang" ${kind==='ruang'?'checked':''}>Ruang pamer</label></div>
+  <label class="search">${icon('Search')}<input autofocus name="q" type="search" placeholder="Judul, nama, kota, atau tag" aria-label="Kata kunci"></label>
+  <button class="btn dark">Cari</button></form>`)
+}
+function detail(o){
+ const a=o.kind==='karya', owner=person(o.owner),mine=o.owner===me?.id,heading=a?o.title:o.name
+ const facts=[[a?'Medium':'Ruang',a?o.category:o.title],['Ukuran',dims(o)],['Lokasi',o.city],[a?'Tarif sewa':'Anggaran',rupiah(o.rent)+'/bulan'],[a?'Harga jual':'Komisi jika terjual',a?rupiah(o.price):o.commission+'%'],['Periode',range(o.available_from,o.available_to)]]
+ const avail=o.status==='tersedia'&&o.available_to>=data.today
+ const workWith=a?'Undang Seniman':'Ajukan Karya'
+ const booked=data.bookings.filter(b=>b.art===o.id||b.room===o.id)
+ const shown=booked.find(b=>b.displayed)
+ const partner=shown&&item(a?shown.room:shown.art)
+ return `<div class="wrap page"><a class="back" href="#/${o.kind}">${icon('ChevronLeft',16)} Semua ${a?'karya':'ruang pamer'}</a>
+ <div class="detail"><div class="detailImg">${img(o)}${heart(o.id)}</div>
+ <section><div class="label">${esc(o.category)}${o.demo?' · CONTOH':''}</div><h1>${esc(heading)}</h1>
+ <a class="author" href="#/profil/${o.owner}">${icon('User',17)}${esc(o.name)}${icon('ChevronRight',15)}</a>
+ <p class="desc">${esc(o.description)}</p>${tags(o)}
+ <dl>${facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+ ${partner?`<p class="summary displayed">${a?'Sedang dipajang di':'Sedang memajang'} <a href="#/${partner.kind}/${partner.id}">${esc(a?partner.name:partner.title)}</a> · hingga ${dt(shown.date_to)}</p>`:''}
+ ${booked.filter(b=>!b.displayed).map(b=>`<p class="hint">Dipesan untuk ${range(b.date_from,b.date_to)}</p>`).join('')}
+ <div class="row actions">${!avail?`<strong>${o.status==='terjual'?'Terjual':'Belum tersedia'}</strong>`:mine||me?.role===(a?'seniman':'kafe')?`<a href="#/match/${o.id}" class="btn dark">${icon('Sparkles',17)} Cari pasangan</a>`:btn('offer',workWith,'btn dark',o.id)}
+ <a class="btn line" href="#/preview/${a?o.id+'/0':'0/'+o.id}">${icon('ScanLine',18)} Coba di Dinding</a></div>
+ <div class="row toolsLine">${btn('qr',icon('QrCode',17)+' Kode QR','textBtn',o.id)}${btn('copy',icon('Share2',17)+' Bagikan','textBtn') }${a&&o.status!=='terjual'?contactLink(owner,o):''}</div>
+ </section></div>
+ <section class="section"><div class="sectionTop"><h2>${a?'Ruang yang cocok':'Karya yang cocok'}</h2><a href="#/match/${o.id}">Lihat Match</a></div>${matchCards(o,3)}</section></div>`
+}
+function contactLink(p,o){
+ if(!p?.contact)return p?.demo?btn('exampleContact',icon('Mail',17)+' Kontak contoh','textBtn'):''
+ const venue=o?.kind==='karya'&&item(data.bookings.find(b=>b.art===o.id&&b.displayed)?.room)
+ const value=p.contact,msg='Halo '+p.name+', saya tertarik dengan '+(o?.title||'karya Anda')+' yang saya lihat di '+(venue?.name||'Musea')+'.'
+ const href=value.includes('@')?'mailto:'+encodeURIComponent(value).replace('%40','@')+'?body='+encodeURIComponent(msg):'https://wa.me/'+value.replace(/^\+/,'').replace(/^0/,'62')+'?text='+encodeURIComponent(msg)
+ return `<a class="textBtn" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${icon('Mail',17)} Hubungi ${p.role==='kafe'?'tempat':'seniman'}</a>`
+}
+function profile(p){
+ const list=data.items.filter(o=>o.owner===p.id&&o.status!=='arsip')
+ return `<div class="wrap page"><div class="label">${roleLabel(p.role)}${p.demo?' · CONTOH':''}</div><h1>${esc(p.name)}</h1><p class="author">${icon('MapPin',16)} ${esc(p.city)}</p><p class="desc">${esc(p.bio)}</p><div class="row">${contactLink(p)}${btn('qr',icon('QrCode',17)+' QR profil','textBtn',0)}</div><section class="section">${list.length?grid(list):blank('Belum ada unggahan')}</section></div>`
+}
+function matchCards(o,max=100){
+  const list=matches(o,data).slice(0,max)
+  if(!list.length)return blank('Belum ada pasangan yang tersedia','Cek ukuran karya dan periode yang ditawarkan.')
+  return `<div class="gallery three">${list.map(m=>{
+    const a=o.kind==='karya'?o:m.other,r=o.kind==='ruang'?o:m.other
+    return card(m.other,`<div class="matchBox"><div class="row"><b>${m.score}% cocok</b>${m.local?'<span>Satu kota</span>':''}</div><p>${esc(m.common.join(' · ')||'Tidak ada tag yang sama')}</p><p>${range(...m.firstMonth)}</p><a class="textBtn" href="#/preview/${a.id}/${r.id}">${icon('ScanLine',17)} Coba di Dinding</a></div>`)
+  }).join('')}</div>`
+}
+function picker(k,value,ownFirst=true){
+ const list=items(k).filter(o=>o.status==='tersedia'||o.id===value)
+ if(ownFirst)list.sort((a,b)=>Number(b.owner===me?.id)-Number(a.owner===me?.id))
+ return select(k,list.map(o=>[o.id,(o.owner===me?.id?'Milikmu · ':'')+(k==='ruang'?o.name+' / ':'')+o.title]),value,k==='karya'?'Pilih karya':'Pilih ruang')
+}
+function matchPage(id){
+ const active=item(id)||mine().find(o=>o.status==='tersedia')||items('ruang').find(o=>o.id===8)||items('ruang')[0]||items('karya')[0]
+ if(!active){main.innerHTML=blank('Belum ada karya atau ruang');return}
+ const isRoom=active.kind==='ruang'
+ main.innerHTML=`<div class="wrap page"><div class="label">${icon('Sparkles',18)} MUSEA MATCH</div><h1>${isRoom?'Pilih karya untuk ruangmu':'Cari tempat untuk karyamu'}</h1>
+ <div class="matchPanel">${img(active)}<div><div class="segments">
+ ${['ruang','karya'].map(k=>btn('direction',k==='ruang'?'Saya punya ruang':'Saya punya karya',k===active.kind?'chosen':'',k)).join('')}</div>
+ ${picker(active.kind,active.id)}<p class="hint">${dims(active)} · ${esc(active.city)} · ${esc(active.tags.join(', '))}</p></div></div>
+ <details class="explain"><summary>Bagaimana Musea mengurutkan hasilnya?</summary><p>Musea menyaring karya yang muat dan tersedia setidaknya sebulan penuh pada jadwal ruang. Kecocokan tag menyumbang hingga 80 poin. Lokasi di kota yang sama menambah 20 poin. Skor ini membantu mengurutkan pilihan, persetujuan tetap di tangan seniman dan pemilik tempat.</p></details>
+ ${matchCards(active)}</div>`
+ $('.matchPanel select').onchange=e=>route('match/'+e.target.value)
+}
+function preview(artId,roomId){
+ const pick=(kind,id,exampleId)=>{
+   const list=items(kind)
+   return list.find(o=>o.id===+id)||list.find(o=>o.owner===me?.id&&o.status==='tersedia')||
+     list.find(o=>o.demo&&o.id===exampleId&&o.status==='tersedia')||list.find(o=>o.status==='tersedia')||list[0]
+ }
+ const a=pick('karya',artId,1)
+ const r=pick('ruang',roomId,8)
+ if(!a||!r||!r.area||a.kind!=='karya'){main.innerHTML=blank('Belum ada pasangan untuk dicoba','Perlu satu karya dan satu ruang pamer.');return}
+ const m=pair(a,r,data)
+ const isMine=a.owner===me?.id||r.owner===me?.id
+ const action=me?.role==='kafe'?'Undang Seniman':me?'Ajukan Karya':'Masuk untuk mengajukan'
+ main.innerHTML=`<div class="wrap page"><h1>Coba di dinding</h1>
+ <div class="wallPage"><section><div class="stage"><img class="behind" alt="${esc(r.title)}" src="${esc(r.photo)}"><div class="zone"><button class="piece" aria-label="Geser lukisan atau gunakan tombol panah"><img alt="${esc(a.title)}" src="${esc(a.photo)}" draggable="false"></button></div></div>
+ <div class="wallControls"><label class="check"><input type="checkbox" checked id="boundary"> Batas ruang</label>
+ ${btn('center',icon('AlignCenterHorizontal',17)+' Tengah','textBtn') }${btn('hideArt',icon('EyeOff',17)+' Tanpa karya','textBtn')}</div></section>
+ <section class="stack side">
+ <label>Ruang pamer${picker('ruang',r.id)}<small>${dims(r)} · ${esc(r.city)}</small></label>
+ <label>Karya seni${picker('karya',a.id)}<small>${dims(a)} · ${esc(a.name)}</small></label>
+ <div class="summary ${m.reason?'warning':''}"><strong>${m.reason||(m.score+'% cocok · Muat di dinding')}</strong><p id="spacing">${m.fits?'Geser karya untuk mengatur posisi.':'Pilih karya yang lebih kecil atau ruang lain.'}</p></div>
+ ${!m.reason?isMine||!me?btn('pair',action,'btn dark',a.id+'-'+r.id):btn('offer',me.role==='kafe'?'Pilih ruang milikmu':'Pilih karya milikmu','btn dark',me.role==='kafe'?a.id:r.id):''}
+ <small>Sewa ${rupiah(a.rent)}/bulan · Anggaran ${rupiah(r.rent)}/bulan</small>
+ <small>Simulasi 2D mengikuti ukuran yang dimasukkan. Periksa ukuran asli sebelum pemasangan.</small>
+ </section></div></div>`
+ const stage=$('.stage'),zone=$('.zone'),piece=$('.piece'),wall=$('.behind')
+ const [x,y,w]=r.area
+ let centerX=.5,centerY=.5
+ const rw=a.w/r.w,rh=a.h/r.h
+ const limit=(v,size)=>Math.min(1-size/2,Math.max(size/2,v))
+ function position(mx,my){
+   if(!m.fits)return
+   centerX=limit(mx,rw);centerY=limit(my,rh)
+   piece.style.left=centerX*100+'%';piece.style.top=centerY*100+'%'
+   $('#spacing').textContent=`Sisa kiri ${Math.round((centerX-rw/2)*r.w)} cm dan kanan ${Math.round((1-centerX-rw/2)*r.w)} cm. Geser untuk mengatur posisi.`
+ }
+ function draw(){
+   if(!wall.naturalWidth)return
+   Object.assign(zone.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:w*wall.naturalWidth/wall.naturalHeight*r.h/r.w*100+'%'})
+   Object.assign(piece.style,{width:rw*100+'%',height:rh*100+'%'})
+   if(!m.fits)zone.classList.add('over')
+ }
+ wall.onload=draw;draw()
+ drag(piece,(dx,dy)=>{const b=zone.getBoundingClientRect();position(centerX+dx/b.width,centerY+dy/b.height)})
+ piece.onkeydown=e=>arrows(e,(x,y)=>position(centerX+x/r.w,centerY+y/r.h))
+ $('#boundary').onchange=e=>zone.classList.toggle('clear',!e.target.checked)
+ $('[data-act="center"]').onclick=()=>position(.5,.5)
+ $('[data-act="hideArt"]').onclick=e=>{
+   piece.hidden=!piece.hidden
+   e.currentTarget.innerHTML=piece.hidden?icon('Eye',17)+' Dengan karya':icon('EyeOff',17)+' Tanpa karya'
+ }
+ $$('select',main).forEach(s=>s.onchange=()=>route('preview/'+$('[name="karya"]').value+'/'+$('[name="ruang"]').value))
+}
+function drag(el,fn){
+ let hold
+ el.onpointerdown=e=>{if(e.button!==0)return;el.setPointerCapture(e.pointerId);hold=e}
+ el.onpointermove=e=>{if(hold&&hold.pointerId===e.pointerId){fn(e.clientX-hold.clientX,e.clientY-hold.clientY);hold=e}}
+ el.onlostpointercapture=()=>hold=null
+}
+function arrows(e,fn){
+ const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
+ if(d){e.preventDefault();fn(...d)}
+}
+function offer(id){
+ if(!me)return auth('login',{type:'offer',value:id})
+ const o=item(id)
+ if(o.owner===me.id)return route('match/'+id)
+ if((me.role==='kafe')===(o.kind==='ruang'))return route('match/'+id)
+ const own=mine().filter(x=>x.status==='tersedia').sort((a,b)=>a.id-b.id)
+ if(!own.length)return modal('Lengkapi profil pameran',`<p>Tambahkan ${me.role==='seniman'?'karya':'ruang'} milikmu untuk mengirim pengajuan.</p>${btn('new','Tambah sekarang','btn dark')}`)
+ const art=o.kind==='karya'
+ modal(art?'Undang seniman':'Ajukan karya',`<div class="stack"><p>${esc(o.title)} · ${esc(o.name)}</p><label>${art?'Ruang milikmu':'Karya milikmu'}${select('own',own.map(x=>[x.id,x.title]),'','Pilih milikmu')}</label><div id="next"></div></div>`)
+ const s=$('select',dialog)
+ s.onchange=()=>{
+  const a=art?o:item(s.value),r=art?item(s.value):o,m=pair(a,r,data)
+  $('#next').innerHTML=`<div class="stack">${m.reason?`<p class="warning">${m.reason}</p>`:btn('pair','Atur sewa','btn dark',a.id+'-'+r.id)}<a class="btn line" href="#/preview/${a.id}/${r.id}">Coba di Dinding</a></div>`
+ }
+ s.onchange()
+}
+const plusDays=(s,n)=>new Date(Date.parse(s)+n*86400000).toISOString().slice(0,10)
+function qr(id){
+ const o=id?item(id):null
+ const link=new URL(location.href)
+ if(o)link.hash='/'+o.kind+'/'+o.id
+ const label=o?.title||person(path()[1])?.name
+ const qr=window.qrcode(0,'M');qr.addData(link.href);qr.make()
+ const n=qr.getModuleCount(),c=document.createElement('canvas')
+ c.width=c.height=(n+8)*12
+ const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#142e20'
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(qr.isDark(i,j))ctx.fillRect((j+4)*12,(i+4)*12,12,12)
+ const png=c.toDataURL()
+ const local=['127.0.0.1','localhost','[::1]'].includes(location.hostname)
+ modal('Kode QR',`<div class="stack qr"><strong>${esc(label)}</strong><img alt="Kode QR untuk ${esc(label)}" src="${png}"><small>${esc(link.href)}</small>
+ ${local?'<p class="summary">Alamat ini hanya bisa dibuka di laptop ini. Untuk uji dengan HP, buka Musea lewat alamat jaringan yang bisa diakses HP, lalu buat ulang QR.</p>':''}
+ <a class="btn dark" href="${png}" download="musea-${o?o.kind+'-'+id:'profil-'+Number(path()[1])}.png">${icon('Download',18)} Unduh PNG</a></div>`)
+}
+let afterAuth
+function auth(type,action=null){
+ afterAuth=action
+ const reg=type==='register'
+ modal(reg?'Daftar di Musea':'Masuk ke Musea',`<form class="stack" data-form="${type}">
+  ${reg?`<div class="segments"><label><input type="radio" name="role" value="seniman" checked>Seniman</label><label><input type="radio" name="role" value="kafe">Pemilik tempat</label></div>
+  <label>Nama seniman atau tempat<input name="name" required maxlength="70" autocomplete="name"></label>
+  <label>Kota<input name="city" required maxlength="60" placeholder="Jakarta Barat"></label>
+  <label>Kontak publik (opsional)<input name="contact" placeholder="WhatsApp atau email pembelian" maxlength="150"></label>`:''}
+  <label>Email akun<input name="email" type="email" autocomplete="username" required maxlength="150"></label>
+  <label>Kata sandi<input name="password" type="password" minlength="8" maxlength="72" autocomplete="${reg?'new':'current'}-password" placeholder="Minimal 8 karakter" required></label>
+  <button class="btn dark">${reg?'Buat akun':'Masuk'}</button>
+  ${btn(reg?'login':'register',reg?'Sudah punya akun? Masuk':'Belum punya akun? Daftar','textBtn centered')}
+  ${!reg&&data.demo?`<div class="demo"><small>Coba dengan akun contoh lokal</small><div class="fields">${btn('demo','Seniman','btn line',1)}${btn('demo','Pemilik kafe','btn line',5)}</div></div>`:''}</form>`)
+}
+function editProfile(){
+ modal('Edit profil',`<form data-form="profile" class="stack"><label>Nama tampilan<input name="name" required maxlength="70" value="${esc(me.name)}"></label><label>Kota<input name="city" required maxlength="60" value="${esc(me.city)}"></label>
+ <label>Kontak publik<input name="contact" maxlength="150" value="${esc(me.contact)}" placeholder="Email atau WhatsApp"><small>Tampil di profil agar pengunjung bisa menghubungimu.</small></label>
+ <label>Profil singkat<textarea name="bio" maxlength="600">${esc(me.bio)}</textarea></label><button class="btn dark">Simpan profil</button></form>`)
+}
+function editListing(id){
+ const o=mine().find(x=>x.id===id)||{},art=me.role==='seniman'
+ const field=(label,k,v,other='')=>`<label>${label}<input name="${k}" value="${esc(v)}" ${other} required></label>`
+ modal((id?'Edit ':'Tambah ')+(art?'karya':'ruang pamer'),`<form class="stack" data-form="listing" enctype="multipart/form-data">
+ <input type="hidden" name="id" value="${o.id||0}">
+ <label>${art?'Foto karya, tanpa latar':'Foto dinding dari depan'}<input name="photo" type="file" accept="image/png,image/jpeg,image/webp" ${id?'':'required'}><small>JPG, PNG, atau WebP hingga 6 MB.</small></label>
+ <div class="fields">${field(art?'Judul karya':'Nama ruang','title',o.title,'maxlength="80"')}${field(art?'Medium':'Jenis tempat','category',o.category,'maxlength="40" placeholder="'+(art?'Cat minyak':'Kafe')+'"')}</div>
+ <div class="fields">${field('Lebar (cm)','w',o.w|| (art?80:200),'type="number" min="1" max="2000"') }${field('Tinggi (cm)','h',o.h||(art?80:120),'type="number" min="1" max="2000"')}</div>
+ <div class="calibration" hidden><div class="stage"><img alt="Foto yang akan diunggah" class="behind" id="sample">${art?'':'<button type="button" class="zone edit" aria-label="Geser area dinding">Area pamer</button>'}</div>
+ ${art?'':'<label>Lebar area pada foto<input type="range" min="1" max="99" value="65"><small>Geser kotak untuk menandai bidang yang diukur. Sesuaikan lebarnya dengan penggeser.</small></label>'}</div>
+ <input name="area" type="hidden">
+ <div class="fields">${field('Kota','city',o.city||me.city,'maxlength="60"')}${art?field('Harga jual (Rp)','price',o.price??0,'type="number" min="0" max="99999999999"'):field('Komisi tempat (%)','commission',o.commission??10,'type="number" min="0" max="100"')}</div>
+ ${field(art?'Sewa per bulan (Rp)':'Anggaran sewa per bulan (Rp)','rent',o.rent??200000,'type="number" min="1" max="999999999"')}
+ <small>${art?'Isi harga jual 0 jika ingin membahasnya langsung. Tarif sewa bisa dinegosiasikan.':'Anggaran membantu seniman mengajukan harga. Komisi hanya berlaku bila kafe membantu penjualan.'}</small>
+ <label>${art?'Tag karya':'Tag karya yang dicari'}<input name="tags" value="${esc(o.tags?.join(', '))}" maxlength="300" required placeholder="Hijau, Alam, Lanskap"><small>Pisahkan dengan koma. Maksimal 10 tag.</small></label>
+ <div class="fields">${field('Tersedia mulai','start',o.available_from||data.today,'type="date"')}${field('Sampai','end',o.available_to||plusDays(data.today,180),'type="date"')}</div>
+ <label>${art?'Cerita di balik karya':'Keterangan dan syarat pemasangan'}<textarea name="description" maxlength="1000">${esc(o.description)}</textarea></label>
+ <button class="btn dark">${id?'Simpan perubahan':art?'Terbitkan karya':'Terbitkan ruang pamer'}</button></form>`,'wider')
+ const form=$('form',dialog),photo=$('#sample'),box=$('.zone.edit'),slider=$('[type="range"]',form)
+ let [x,y,w]=o.area||[.5,.36,.65]
+ function place(){
+   if(!box||!photo.naturalWidth)return
+   const factor=(+form.elements.h.value||1)/(+form.elements.w.value||1)*photo.naturalWidth/photo.naturalHeight
+   w=Math.min(+slider.value/100,.995/factor)
+   const h=w*factor
+   x=Math.max(w/2,Math.min(1-w/2,x));y=Math.max(h/2,Math.min(1-h/2,y))
+   Object.assign(box.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'})
+   form.elements.area.value=JSON.stringify([x,y,w])
+ }
+ if(box){
+   slider.value=w*100
+   drag(box,(dx,dy)=>{x+=dx/photo.width;y+=dy/photo.height;place()})
+   box.onkeydown=e=>arrows(e,(dx,dy)=>{x+=dx*.01;y+=dy*.01;place()})
+   slider.oninput=form.elements.w.oninput=form.elements.h.oninput=place
+ }
+ photo.onload=()=>{
+   $('.calibration').hidden=false
+   photo.parentElement.style.maxWidth=Math.min(460,innerHeight*.55*photo.naturalWidth/photo.naturalHeight)+'px'
+   place()
+   if(photo.src.startsWith('blob:'))URL.revokeObjectURL(photo.src)
+ }
+ photo.onerror=()=>{$('.error',dialog).textContent='Foto tidak bisa dibuka.'}
+ if(o.photo)photo.src=o.photo
+ form.elements.photo.onchange=e=>{
+   const file=e.target.files[0];if(!file)return
+   if(file.size>6291456){$('.error',dialog).textContent='Foto maksimal 6 MB.';e.target.value='';return}
+   $('.error',dialog).textContent=''
+   photo.src=URL.createObjectURL(file)
+ }
+}
+function studio(tab='koleksi'){
+ const artist=me.role==='seniman',own=mine()
+ const group=p=>p.state==='menunggu'?(p.recipient===me.id?'masuk':'terkirim'):p.state==='diterima'?'aktif':'riwayat'
+ const choices=[['koleksi',artist?'Karyaku':'Ruangku'],['masuk','Masuk'],['terkirim','Terkirim'],['aktif','Sewa aktif'],['riwayat','Riwayat']]
+ const filtered=data.requests.filter(x=>group(x)===tab)
+ const add=btn('new',icon('Plus',19)+(artist?'Tambah karya':'Tambah ruang'),'btn dark')
+ return `<div class="wrap page"><div class="studioTop"><div><div class="label">STUDIO ${me.demo?'CONTOH · ': '· '}${roleLabel(me.role)}</div><h1>${esc(me.name)}</h1>
+ <div class="row toolsLine"><a class="textBtn" href="#/profil/${me.id}">Profil publik</a>${btn('profile','Edit profil','textBtn') }${btn('logout',icon('LogOut',16)+' Keluar','textBtn')}</div></div>${add}</div>
+ <nav class="dashnav">${choices.map(([id,n])=>`<a class="${tab===id?'current':''}" href="#/studio/${id}">${n} (${id==='koleksi'?own.length:data.requests.filter(p=>group(p)===id).length})</a>`).join('')}</nav>
+ ${tab==='koleksi'?own.length?own.map(o=>`<div class="record"><div class="mini">${img(o)}<div><strong>${esc(o.title)}</strong><p>${dims(o)} · ${esc(o.status)}</p><small>${range(o.available_from,o.available_to)}</small></div></div>
+ <div class="row">${o.status==='tersedia'?`<a class="textBtn" href="#/match/${o.id}">${icon('Sparkles',16)}Match</a>`:''}
+ <a href="#/${o.kind}/${o.id}" class="textBtn">Lihat</a>
+ ${artist?btn('qr',icon('QrCode',16)+' QR','textBtn',o.id):''}
+ ${btn('edit','Edit','textBtn',o.id)}
+ ${btn('manage','Status','textBtn',o.id)}</div></div>`).join(''):blank(artist?'Belum ada karya':'Belum ada ruang','Lengkapi unggahan pertama untuk menggunakan Match.'):
+ filtered.length?filtered.map(leases().proposalRow).join(''):blank('Belum ada '+({masuk:'pengajuan masuk',terkirim:'pengajuan terkirim',aktif:'pameran',riwayat:'riwayat'}[tab]),'Cari pasangan yang sesuai dengan koleksimu.',`<a href="#/match" class="btn line">Buka Match</a>`)}</div>`
+}
+function manage(o){
+ modal('Status '+o.title,`<form data-form="status" class="stack"><input type="hidden" name="id" value="${o.id}">${select('status',[['tersedia','Tersedia'],...(o.kind==='karya'?[['terjual','Terjual']]:[]),['arsip','Arsipkan']],o.status,'Status')}<p class="hint">Mengarsipkan atau menandai terjual membatalkan pengajuan yang masih menunggu. Entri arsip hanya terlihat di studio dan riwayat terkait.</p><button class="btn dark">Perbarui status</button></form>`)
+}
+function guide(){
+ const Q=[
+ ['Bagaimana cara ikut pameran?','Buat akun seniman. Tambahkan foto, ukuran termasuk bingkai, tag, tarif sewa, harga jual dan tanggal ketersediaan di Studio. Pilih ruang lewat Match, lalu klik Ajukan Karya. Pemilik kafe juga bisa mengundangmu.'],
+ ['Apa yang perlu disiapkan pemilik kafe?','Foto dinding dari depan dan ukur area yang bisa dipakai. Tambah ruang di Studio. Tandai area pada foto, tentukan tanggal, anggaran bulanan dan komisi jika terjual. Daftarkan setiap posisi pajang secara terpisah.'],
+ ['Apa beda pencarian dan Match?','Pencarian memakai kata yang kamu ketik. Match memeriksa ukuran dan tanggal, lalu mengurutkan pasangan yang tersedia berdasarkan tag dan kota. Kamu bisa memilih karya atau ruang sebagai titik awal.'],
+ ['Apa manfaatnya bagi kedua pihak?','Kafe bisa mengganti suasana tanpa membeli setiap lukisan. Seniman menerima uang sewa meski karyanya tidak terjual. Contohnya, dua bulan dengan tarif Rp200.000 per bulan menghasilkan sewa Rp400.000. Ongkir dibahas terpisah.'],
+ ['Bagaimana kalau harganya belum cocok?','Buka Studio, pilih Masuk, lalu Tinjau tawaran. Pilih Tawar ulang untuk mengubah tarif, periode, biaya kirim, pemasangan dan ketentuan. Hanya versi terakhir yang bisa disetujui. Kedua pihak dapat mencetak kesepakatan.'],
+ ['Bisakah kafe mengganti lukisan?','Pilih durasi minimal dua bulan dan Ganti karya tiap bulan. Tentukan lukisan berbeda dari seniman yang sama untuk setiap bulan. Satu harga bulanan berlaku untuk seluruh paket. Biaya pengiriman pulang-pergi dihitung per lukisan. Untuk seniman berbeda, buat sewa berikutnya di tanggal yang kosong.'],
+ ['Siapa yang mengantar dan memasang?','Sepakati sejak awal apakah seniman mengantar, kafe mengambil atau keduanya memakai kurir. Setelah sepakat, catat alamat serah terima dan pengembalian di rincian privat. Kafe membayar langsung. Seniman mengonfirmasi dana dan penyerahan. Kafe memeriksa kondisi, lalu penanggung pemasangan mencatat bahwa karya sudah dipajang.'],
+ ['Bagaimana jika karya rusak atau sewa berakhir?','Gunakan Lapor kendala untuk menjeda proses dan mencatat masalah. Pelapor dapat mencatat penyelesaian setelah kedua pihak sepakat. Ketika masa pajang habis, kafe mencatat pengiriman kembali. Seniman memeriksa kondisi dan mengonfirmasi penerimaan. Setelah itu rotasi berikutnya dimulai atau sewa ditutup.'],
+ ['Bagaimana pengunjung bisa membeli?','Cetak QR dari halaman karya dan letakkan di sampingnya. Pengunjung bisa membaca cerita, melihat harga, dan menghubungi seniman tanpa akun. Seniman dan pembeli mengatur pembayaran secara langsung.'],
+ ['Bagaimana komisi dihitung?','Jika lukisan seharga Rp1.000.000 terjual dengan komisi 10%, pemilik tempat menerima Rp100.000 dan seniman Rp900.000. Musea hanya mencatat kesepakatan dan tidak menangani dana.']]
+ return `<div class="wrap page guide"><div><h1>Cara kerja Musea</h1><p class="desc">Temukan pasangan, sepakati biaya sewa, lalu catat perjalanan karya sampai kembali ke seniman.</p><a href="#/match" class="btn dark">Coba Match</a></div><section>${Q.map(([q,a],i)=>`<details ${!i?'open':''}><summary>${q}${icon('Plus',18)}</summary><p>${a}</p></details>`).join('')}</section></div>`
+}
+function render(scroll=true){
+ close();unbind()
+ let [k,id,id2]=path()
+ if(k==='utama')k=''
+ chrome(k)
+ const o=item(id)
+ document.title=(o&&['ruang','karya'].includes(k)?o.title:pageTitle[k]||'Karya seni dan ruang pamer')+' · Musea'
+ if(!k)main.innerHTML=home()
+ else if(k==='karya'||k==='ruang'){
+   if(id)main.innerHTML=o?.kind===k?detail(o):blank('Entri tidak tersedia')
+   else catalog(k)
+ }else if(k==='match')matchPage(id)
+ else if(k==='preview')preview(id,id2)
+ else if(k==='profil'){
+   const p=data.people.find(p=>p.id===+id);main.innerHTML=p?profile(p):blank('Profil tidak ditemukan')
+ }else if(k==='simpan'){
+   const list=data.items.filter(o=>favorite(o.id)&&o.status!=='arsip')
+   main.innerHTML=`<div class="wrap page"><h1>Tersimpan</h1><p class="desc">${me?'Koleksi favorit di akunmu.':'Simpanan di browser ini. Setiap akun memiliki daftar sendiri.'}</p>${list.length?grid(list):blank('Belum ada simpanan','Tekan ikon hati pada karya atau ruang pilihanmu.',`<a class="btn dark" href="#/karya">Jelajahi Karya</a>`)}</div>`
+ }else if(k==='studio'){
+   if(me)main.innerHTML=studio(id)
+   else{main.innerHTML=blank('Studio','Masuk untuk mengelola karya, ruang, dan kerja sama.',btn('login','Masuk','btn dark'));auth('login')}
+ }else if(k==='kerja'){
+   if(me) main.innerHTML=leases().page(id)
+   else{main.innerHTML=blank('Kesepakatan sewa','Masuk untuk melihat rinciannya.',btn('login','Masuk','btn dark'));auth('login')}
+ }else if(k==='panduan')main.innerHTML=guide()
+ else main.innerHTML=blank('Halaman tidak ditemukan','',`<a class="btn dark" href="#/">Beranda</a>`)
+ if(scroll)window.scrollTo(0,0)
+}
+async function act(b){
+ const v=b.dataset.id,id=+v
+ switch(b.dataset.act){
+  case 'login':case 'register':auth(b.dataset.act,dialog.open?afterAuth:null);break
+  case 'studio':route('studio');break
+  case 'logout':await save('logout',{},'Kamu sudah keluar','');break
+  case 'demo':await save('demo',{id},'Akun contoh aktif','studio');break
+  case 'profile':editProfile();break
+  case 'manage':manage(item(id));break
+  case 'new':case 'edit':editListing(id);break
+  case 'pair':if(!me)auth('login',{type:'pair',value:v});else leases().proposal(v);break
+  case 'offer':offer(id);break
+  case 'lease':leases().action(v);break
+  case 'print':window.print();break
+  case 'switchDemo':{
+    const [id,deal]=v.split('-')
+    await save('demo',{id},'Sudut pandang akun contoh diganti','kerja/'+deal)
+    break
+  }
+  case 'qr':qr(id);break
+  case 'copy':try{await navigator.clipboard.writeText(location.href);flash('Tautan disalin')}catch{modal('Tautan',`<input readonly value="${esc(location.href)}">`);$('input',dialog).select()}break
+  case 'close':close();break
+  case 'exampleContact':modal('Profil contoh','<p>Profil ini dipakai untuk demonstrasi. Pada akun asli, pemilik bisa menambahkan email atau WhatsApp publik dari Studio.</p>');break
+  case 'menu':b.setAttribute('aria-expanded',$('#nav').classList.toggle('open'));break
+  case 'search':searchModal(path()[0]==='ruang'?'ruang':'karya');break
+  case 'heart':await saveHeart(id);break
+  case 'direction':{
+    const chosen=mine().find(x=>x.kind===v&&x.status==='tersedia')||items(v).find(x=>x.status==='tersedia')
+    if(!chosen)return flash('Belum ada pilihan untuk kategori ini.')
+    route('match/'+chosen.id);break
+  }
+  case 'reset':$('#q').value='';$$('.filters select').forEach(s=>s.selectedIndex=0);activeFilter();break
+  case 'tag':{
+    const input=$('#q'),q=input.value.split(/[\s,#]+/).filter(Boolean)
+    input.value=(q.some(t=>normal(t)===normal(v))?q.filter(t=>normal(t)!==normal(v)):[...q,v]).join(' ')
+    activeFilter();break
+  }
+ }
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]')
+ if(!e.target.closest('.burger')){$('#nav')?.classList.remove('open');$('.burger')?.setAttribute('aria-expanded','false')}
+ if(b)act(b).catch(problem)
+ const link=e.target.closest('a')
+ if(link&&link.getAttribute('href')===location.hash)close()
+})
+document.addEventListener('submit',async e=>{
+ const f=e.target;if(!f.dataset.form)return;e.preventDefault()
+ const op=f.dataset.form,fields=new FormData(f)
+ if(op==='search')return route(fields.get('type')+'?q='+encodeURIComponent(fields.get('q')))
+ const configs={
+   login:['Berhasil masuk','studio'],register:['Akun dibuat','studio'],listing:['Unggahan disimpan','studio'],
+   respond:['Status kerja sama diperbarui','kerja/'+fields.get('id')],
+   progress:['Konfirmasi tersimpan','kerja/'+fields.get('id')],
+   counter:['Tawaran baru dikirim',r=>'kerja/'+r.id],
+   propose:['Tawaran sewa dikirim',r=>'kerja/'+r.id],profile:['Profil diperbarui','studio'],status:['Status diperbarui','studio']
+ }
+ const submit=e.submitter
+ if(submit)submit.disabled=true
+ try{await save(op,fields,...configs[op])}catch(error){problem(error)}finally{if(submit)submit.disabled=false}
+})
+window.addEventListener('hashchange',()=>{if(data)render()})
+let busyRefresh=false
+async function refresh(){
+ if(!data||globalBusy||busyRefresh||dialog.open||document.hidden)return
+ busyRefresh=true
+ try{
+   const prev=JSON.stringify(data)
+   await load()
+   if(!dialog.open&&prev!==JSON.stringify(data))render(false)
+ }catch{}finally{busyRefresh=false}
+}
+window.addEventListener('focus',refresh)
+setInterval(()=>{if(['studio','kerja'].includes(path()[0]))refresh()},12000)
+load().then(()=>render()).catch(e=>{
+ main.innerHTML=blank('Galeri belum bisa dibuka',e.message,`<button class="btn dark" id="retry">Coba lagi</button>`)
+ $('#retry').onclick=()=>location.reload()
+ console.error(e)
+})

@@ -1,0 +1,83 @@
+/* Rental terms, schedules, and handovers */
+.leaseForm section {display:grid;gap:15px;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--stroke);padding-top:22px}
+.leaseForm h3,.termsBlock h3,.stepPanel h3,.timeline>h3 {font-size:2.15rem}
+.stack label.consent:not(.segments label,.search) {display:flex;align-items:flex-start;gap:12px;font-size:.94rem;line-height:1.5}
+.consent input {margin-top:3px;flex:none}
+.leaseForm [hidden] {display:none!important}
+.cycle {display:flex;align-items:center;gap:15px;padding:11px 0;border-bottom:1px solid var(--stroke)}
+.cycle:first-child {padding-top:0}
+.cycle img {flex:none;width:62px;height:66px;object-fit:cover;border-radius:5px}
+.cycle>div {display:grid;gap:3px;min-width:0;flex:1}
+.cycle strong {font-weight:550}
+.cycle select {width:100%;min-width:0}
+.leaseForm .summary {padding:10px 15px}
+dl.costs {margin:0;padding:0;border:0;width:100%;font-size:.94rem}
+dl.costs>div {display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #30442b1c}
+dl.costs>div:last-child {border-bottom:0}
+.costs dt {flex:1;min-width:0}
+.costs dd {text-align:right;max-width:56%;font-weight:550;margin:0}
+.leaseBar {display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-bottom:34px}
+.leaseBar button {background:var(--sage);padding:9px 15px;border-radius:24px}
+.leaseIntro {border-bottom:1px solid var(--stroke);padding-bottom:32px;margin-bottom:36px}
+.leaseIntro h1 {font-size:clamp(3rem,5vw,5.25rem);margin:4px 0 16px}
+.leaseIntro em {color:var(--moss)}
+.leaseLayout {display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:clamp(26px,6vw,100px)}
+.leaseLayout aside {min-width:0}
+.termsBlock {display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.termsBlock h3:not(:first-child) {margin-top:23px}
+.termsBlock p,.stepPanel p,.timeline article p {overflow-wrap:anywhere;white-space:pre-line;font-size:.95rem;line-height:1.61}
+.termsBlock .hint,.stepPanel .hint {font-size:.87rem}
+.stepPanel {display:grid;gap:16px;background:#eaf0e6;border-radius:14px;padding:28px;color:var(--forest)}
+.stepPanel .label {margin:0;letter-spacing:.09em}
+.stepPanel .btn:not(.small) {width:100%}
+.stepPanel .row {gap:9px}
+.stepPanel .small {font-size:.88rem;padding:10px 16px}
+.stepMeter {display:flex;gap:5px}
+.stepMeter i {border-radius:3px;flex:1;height:4px;background:#cbd7c9}
+.stepMeter .done {background:var(--moss)}
+.timeline {margin-top:39px}
+.timeline>h3 {margin-bottom:24px}
+.timeline article {border-left:1px solid #c8d3c7;padding:0 0 26px 22px;margin-left:5px;position:relative}
+.timeline article:last-child {border-color:transparent}
+.timeline article:before {content:"";width:11px;height:11px;border-radius:50%;background:var(--moss);position:absolute;top:6px;left:-6px}
+.timeline article small {display:block;margin-top:3px}
+.timeline article p,.timeline details {margin-top:8px}
+.timeline summary {cursor:pointer;color:var(--moss);font-size:.93rem;font-weight:550}
+.timeline details>.termsBlock {margin-top:15px}
+.timeline details h3 {font-size:1.65rem}
+.mini>div,.leaseForm label,.leaseIntro,.leasePaper,.termsBlock,.stepPanel {min-width:0;overflow-wrap:anywhere}
+.leasePaper .cycle img {width:84px;height:84px}
+.leaseLayout .toolsLine {margin:22px 0;gap:12px 20px}
+@media(max-width:850px) {
+ .leaseLayout {grid-template-columns:minmax(0,1fr);gap:40px}
+ .leaseLayout aside {display:contents}
+ .leaseLayout .stepPanel {order:-2}
+ .leaseLayout .toolsLine {order:-1;margin:-15px 0 -4px}
+ .stepPanel {padding:22px}
+ .leaseIntro {padding-bottom:22px;margin-bottom:22px}
+}
+@media(max-width:540px) {
+ .leaseForm .fields {grid-template-columns:minmax(0,1fr)}
+ .leaseBar {padding-bottom:22px}
+ .leaseBar button {font-size:.85rem}
+ .costs dd {font-size:.89rem}
+ .cycle img,.leasePaper .cycle img {width:54px;height:60px}
+ .tileInfo {flex-wrap:wrap;gap:2px 8px}
+ .leaseForm .summary {padding:10px}
+}
+@media print {
+ #header,#footer,.leaseBar,.toolsLine,.stepPanel,dialog,#notice,.skip,.timeline details:not([open]) {display:none!important}
+ .leaseLayout {display:block}
+ .leaseIntro {padding:0 0 12px;margin-bottom:12px}
+ .rentalPage {width:100%;padding:0;margin:0}
+ body {background:white;color:black}
+ .leaseIntro h1 {font-size:32pt}
+ .termsBlock h3,.timeline>h3 {font-size:20pt;margin:0}
+ .cycle,.costs,.timeline article {break-inside:avoid}
+ .termsBlock {gap:8px}
+}
+
+.timeline .proof {width:min(100%,230px);max-height:205px;object-fit:contain;border-radius:6px;margin-top:12px}
+.demoNote {margin:-6px 0 24px;line-height:1.5}
+.displayed {margin:18px 0 8px}
+.displayed a {text-decoration:underline}
