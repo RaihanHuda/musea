@@ -81,3 +81,5 @@ Versi publik untuk presentasi memakai data fiktif dari `demo/fixtures.json`. Pil
 Jalankan `node demo/build.mjs` dari folder proyek untuk menghasilkan `dist/`. Periksa hasil dengan `node tests/demo.mjs`. Vercel dapat membangun versi ini dari akar repo menggunakan `vercel.json`. Untuk Vercel Drop, pilih isi `dist/` atau arsip ZIP yang memiliki `index.html` langsung di akarnya. Unggah hanya hasil build. Folder PHP, sesi, bukti transaksi, dan basis data pribadi tidak disertakan.
 
 QR untuk karya dan profil contoh bisa dibuka dari perangkat lain. Entri tambahan hanya dapat diakses di browser yang membuatnya. Gunakan versi PHP dan SQLite untuk menguji login, hak akses dan database bersama.
+
+Untuk presentasi tanpa internet, jalankan `node demo/offline.mjs` lalu buka `MUSEA.html` dari folder proyek. File ini sudah memuat seluruh foto dan font. QR dan tautan publik dinonaktifkan di versi offline. Jika browser membatasi penyimpanan file lokal, perubahan dapat hilang setelah halaman ditutup.
