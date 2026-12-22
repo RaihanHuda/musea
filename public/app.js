@@ -1,4 +1,4 @@
-import {rentals} from './rental.js'
+import {rentals,totals} from './rental.js'
 import {icons} from './icons.js'
 import {normal, searchText, pair, matches} from './match.js'
 const $=(s,inEl=document)=>inEl.querySelector(s)
@@ -86,12 +86,52 @@ async function save(op,values,message,to){
 function problem(e){const error=$('.error',dialog);if(dialog.open&&error){error.textContent=e.message;error.scrollIntoView({block:'nearest'})}else flash(e.message)}
 const leases=()=>rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,person,data,me,blank,contactLink})
 const pageTitle={karya:'Karya seni',ruang:'Ruang pamer',match:'Match',panduan:'Cara kerja',studio:'Studio',simpan:'Tersimpan',profil:'Profil',preview:'Coba di dinding',kerja:'Kerja sama'}
+const header=$('#header')
+const compactMenu=matchMedia('(max-width: 960px)')
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function syncHeader(){
+  // Separate thresholds keep the bar steady near the top on touch screens.
+  if(scrollY>40)header.classList.add('floating')
+  else if(scrollY<12)header.classList.remove('floating')
+}
+window.addEventListener('scroll',syncHeader,{passive:true})
+window.addEventListener('pageshow',syncHeader)
+function setMenu(open){
+  const button=$('.burger',header)
+  if(!button||button.getAttribute('aria-expanded')===String(open))return
+  $('#nav').classList.toggle('open',open)
+  button.setAttribute('aria-expanded',String(open))
+  button.setAttribute('aria-label',open?'Tutup navigasi':'Buka navigasi')
+  if(open)$('#nav a').focus({preventScroll:true})
+}
+compactMenu.addEventListener('change',()=>setMenu(false))
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('#nav.open')){
+    setMenu(false)
+    $('.burger').focus({preventScroll:true})
+  }
+})
+document.addEventListener('focusin',e=>{if(!header.contains(e.target))setMenu(false)})
+
+// Content stays readable even when animations or observers are unavailable.
+let revealObserver
+function revealHome(){
+  if(reduceMotion.matches||!window.IntersectionObserver)return
+  revealObserver=new IntersectionObserver((entries,observer)=>{
+    for(const {isIntersecting,target} of entries){
+      if(!isIntersecting)continue
+      observer.unobserve(target)
+      if(!reduceMotion.matches)target.classList.add('arrive')
+    }
+  },{rootMargin:'0px 0px 24px'})
+  $$('.sectionTop,.tile,.promo',main).forEach(el=>revealObserver.observe(el))
+}
 function chrome(active){
   const pending=data.requests.filter(x=>x.state==='menunggu'&&x.recipient===me?.id).length
-  $('#header').innerHTML=`<div class="wrap head">${logo}<nav id="nav">${nav.map(([link,n])=>`<a href="#/${link}" ${active===link?'aria-current="page"':''}>${link==='match'?icon('Sparkles',16):''}${n}</a>`).join('')}</nav>
+  header.innerHTML=`<div class="head">${logo}<nav id="nav" aria-label="Navigasi utama">${nav.map(([link,n])=>`<a href="#/${link}" ${active===link?'aria-current="page"':''}>${link==='match'?icon('Sparkles',16):''}${n}</a>`).join('')}</nav>
   <div class="tools">${ib('search','Search','Cari di Musea')}<a class="ib" href="#/simpan" aria-label="Tersimpan" title="Tersimpan">${icon('Heart')}</a><span class="divider"></span>
    ${me?`<a href="#/studio" class="btn small dark">${icon('PanelsTopLeft',17)} Studio${pending?' ('+pending+')':''}</a>`:btn('login','Masuk','btn small dark')}
-   <button class="ib burger" data-act="menu" aria-label="Buka navigasi" aria-expanded="false" aria-controls="nav">${icon('Menu',24)}</button>
+   <button class="ib burger" data-act="menu" aria-label="Buka navigasi" aria-expanded="false" aria-controls="nav">${icon('Menu',23)}${icon('X',22)}</button>
   </div></div>`
   $('#footer').innerHTML=`<div class="wrap"><div class="footTop">${logo}<div class="row">${nav.slice(1).map(([link,n])=>`<a href="#/${link}">${n}</a>`).join('')}</div></div>
     <div class="footBottom"><span>© ${new Date().getFullYear()} Musea</span>${data.people.some(p=>p.demo)?'<span>Mode demo · Profil, tempat, dan karya contoh bersifat fiktif.</span>':''}</div></div>`
@@ -115,7 +155,11 @@ async function saveHeart(id){
     localStorage.setItem('musea-saved',JSON.stringify(ids))
   }
   if(path()[0]==='simpan')render(false)
-  else $$('.heart[data-id="'+id+'"]').forEach(b=>b.outerHTML=heart(id))
+  else $$('.heart[data-id="'+id+'"]').forEach(b=>{
+    b.setAttribute('aria-pressed',String(wanted))
+    b.setAttribute('aria-label',(wanted?'Hapus dari simpanan':'Simpan')+' '+item(id).title)
+    b.classList.toggle('savedNow',wanted)
+  })
   flash(wanted?'Ditambahkan ke Tersimpan':'Dihapus dari Tersimpan')
 }
 function card(o,extra=''){
@@ -128,20 +172,38 @@ function card(o,extra=''){
 }
 const grid=(list,cls='')=>`<div class="gallery ${cls}">${list.map(x=>card(x)).join('')}</div>`
 const blank=(title,sub='',cta='')=>`<div class="blank">${icon('Frame',30)}<h2>${esc(title)}</h2><p>${esc(sub)}</p>${cta}</div>`
+function highlights(){
+ const list=items('karya').filter(o=>o.status==='tersedia'&&o.available_to>=data.today)
+ const picks=[1,13,14,11].map(n=>list.find(o=>o.photo==='assets/seni'+n+'.webp')).filter(Boolean)
+ return [...picks,...list.filter(o=>!picks.includes(o))]
+}
+function turnCollection(step){
+ const list=highlights(),pages=Math.ceil(list.length/4),panel=$('#picks')
+ const page=(Number(panel.dataset.page)+step+pages)%pages
+ panel.dataset.page=page
+ panel.innerHTML=grid(list.slice(page*4,page*4+4))
+ $('#pickPage').textContent=(page+1)+' / '+pages
+ if(!reduceMotion.matches)$('.gallery',panel).animate([
+   {opacity:.35,transform:'translateX('+step*12+'px)'},{opacity:1,transform:'none'}
+ ],{duration:380,easing:'ease-out'})
+}
 function home(){
  const artworks=items('karya'),rooms=items('ruang')
- const featured=artworks.filter(x=>x.status==='tersedia').sort((a,b)=>a.id-b.id).slice(0,4)
+ const featured=highlights()
  const walls=rooms.filter(x=>x.status==='tersedia').sort((a,b)=>a.id-b.id).slice(0,3)
  const demoPair=[item(7),item(8)].every(o=>o?.demo&&o.status==='tersedia')?'7/8':''
  return `<section class="hero">
-   <div class="wrap heroInside"><div class="heroText"><h1>Temukan ruang<br>untuk <em>karyamu.</em></h1>
+   <div class="wrap heroInside"><div class="heroText"><h1><span>Temukan ruang</span> <span>untuk <em>karyamu.</em></span></h1>
    <p>Sewakan karyamu ke kafe lokal atau pilih lukisan baru untuk dindingmu setiap bulan.</p>
-   <div class="row"><a class="btn ivory" href="#/karya">Jelajahi Karya</a><a class="btn glass" href="#/ruang">Cari Ruang Pamer</a></div></div>
-   ${demoPair?`<a class="spot" href="#/karya/7" aria-label="Lihat karya Menjelang Pulang"><span></span><i>Menjelang Pulang</i></a>`:''}
-   ${rooms.length&&artworks.length?`<a href="#/preview/${demoPair}" class="previewLink">${icon('ScanLine',19)}Coba di Dinding</a>`:''}</div>
+   <div class="row"><a class="btn ivory" href="#/karya">Jelajahi Karya ${icon('ArrowUpRight',18)}</a><a class="btn glass" href="#/ruang">Cari Ruang Pamer</a></div></div>
+   ${demoPair?`<a class="spot" href="#/karya/7" aria-label="Lihat karya ${esc(item(7).title)}"><span></span><i>${esc(item(7).title)} ${icon('ArrowUpRight',15)}</i></a>`:''}
+   ${rooms.length&&artworks.length?`<div class="heroCredit">
+    ${demoPair?`<a class="caption" href="#/karya/7"><strong>${esc(item(7).title)}</strong>${esc(item(7).name)}</a>`:''}
+    <a href="#/preview/${demoPair}" class="previewLink">${icon('ScanLine',19)}Coba di Dinding</a></div>`:''}</div>
  </section>
  <div class="wrap"><section class="section"><div class="sectionTop"><h2>Karya pilihan</h2><a href="#/karya">Lihat semua ${icon('ChevronRight',17)}</a></div>
- ${featured.length?grid(featured):blank('Belum ada karya','Jadilah seniman pertama yang mengunggah karya.',btn(me?'studio':'register','Mulai','btn dark'))}</section>
+ <div id="picks" data-page="0">${featured.length?grid(featured.slice(0,4)):blank('Belum ada karya','Jadilah seniman pertama yang mengunggah karya.',btn(me?'studio':'register','Mulai','btn dark'))}</div>
+ ${featured.length>4?`<div class="row pages">${ib('turn','ChevronLeft','Karya sebelumnya',-1)}<span id="pickPage" aria-live="polite">1 / ${Math.ceil(featured.length/4)}</span>${ib('turn','ChevronRight','Karya berikutnya',1)}</div>`:''}</section>
  <section class="section separated"><div class="sectionTop"><h2>Ruang pamer</h2><a href="#/ruang">Lihat semua ${icon('ChevronRight',17)}</a></div>
  ${walls.length?grid(walls,'three'):blank('Belum ada ruang pamer','Daftarkan dinding yang tersedia di kafemu.',btn(me?'studio':'register','Mulai','btn dark'))}</section>
  <section class="promo"><div class="promoImg"></div><div><span class="label">${icon('Sparkles',18)} MUSEA MATCH</span><h2>Lukisan mana yang cocok di sini?</h2><p>Pilih dinding untuk melihat lukisan yang muat dan tersedia setidaknya satu bulan.</p><a class="btn ivory" href="#/match">Coba Match</a></div></section></div>`
@@ -189,7 +251,7 @@ function detail(o){
  const shown=booked.find(b=>b.displayed)
  const partner=shown&&item(a?shown.room:shown.art)
  return `<div class="wrap page"><a class="back" href="#/${o.kind}">${icon('ChevronLeft',16)} Semua ${a?'karya':'ruang pamer'}</a>
- <div class="detail"><div class="detailImg">${img(o)}${heart(o.id)}</div>
+ <div class="detail"><div class="detailImg"><button class="enlarge" data-act="enlarge" data-id="${o.id}" aria-label="Perbesar gambar">${img(o)}<span>${icon('Expand',18)}</span></button>${heart(o.id)}</div>
  <section><div class="label">${esc(o.category)}${o.demo?' · CONTOH':''}</div><h1>${esc(heading)}</h1>
  <a class="author" href="#/profil/${o.owner}">${icon('User',17)}${esc(o.name)}${icon('ChevronRight',15)}</a>
  <p class="desc">${esc(o.description)}</p>${tags(o)}
@@ -198,7 +260,7 @@ function detail(o){
  ${booked.filter(b=>!b.displayed).map(b=>`<p class="hint">Dipesan untuk ${range(b.date_from,b.date_to)}</p>`).join('')}
  <div class="row actions">${!avail?`<strong>${o.status==='terjual'?'Terjual':'Belum tersedia'}</strong>`:mine||me?.role===(a?'seniman':'kafe')?`<a href="#/match/${o.id}" class="btn dark">${icon('Sparkles',17)} Cari pasangan</a>`:btn('offer',workWith,'btn dark',o.id)}
  <a class="btn line" href="#/preview/${a?o.id+'/0':'0/'+o.id}">${icon('ScanLine',18)} Coba di Dinding</a></div>
- <div class="row toolsLine">${btn('qr',icon('QrCode',17)+' Kode QR','textBtn',o.id)}${btn('copy',icon('Share2',17)+' Bagikan','textBtn') }${a&&o.status!=='terjual'?contactLink(owner,o):''}</div>
+ <div class="row toolsLine">${avail?btn('estimate',icon('CalendarDays',17)+' Hitung sewa','textBtn',o.id):''}${btn('qr',icon('QrCode',17)+' Kode QR','textBtn',o.id)}${btn('copy',icon('Share2',17)+' Bagikan','textBtn') }${a&&o.status!=='terjual'?contactLink(owner,o):''}</div>
  </section></div>
  <section class="section"><div class="sectionTop"><h2>${a?'Ruang yang cocok':'Karya yang cocok'}</h2><a href="#/match/${o.id}">Lihat Match</a></div>${matchCards(o,3)}</section></div>`
 }
@@ -423,6 +485,37 @@ function studio(tab='koleksi'){
 function manage(o){
  modal('Status '+o.title,`<form data-form="status" class="stack"><input type="hidden" name="id" value="${o.id}">${select('status',[['tersedia','Tersedia'],...(o.kind==='karya'?[['terjual','Terjual']]:[]),['arsip','Arsipkan']],o.status,'Status')}<p class="hint">Mengarsipkan atau menandai terjual membatalkan pengajuan yang masih menunggu. Entri arsip hanya terlihat di studio dan riwayat terkait.</p><button class="btn dark">Perbarui status</button></form>`)
 }
+function estimate(o){
+ const art=o?.kind==='karya'
+ const value=o?.rent||225000
+ modal('Simulasi sewa',`<div class="stack" id="estimate">
+   ${o?`<div class="mini">${img(o)}<div><strong>${esc(o.title)}</strong><p>${esc(o.name)} · ${art?'Tarif':'Anggaran'} ${rupiah(value)}/bulan</p></div></div>`:''}
+   <div class="fields"><label>Durasi${select('duration',Array.from({length:12},(_,i)=>[i+1,i+1+' bulan']),2,'Durasi')}</label>
+   <label>Sewa per bulan (Rp)<input type="number" name="fee" min="1" max="999999999" value="${value}" required></label></div>
+   <label class="check"><input type="checkbox" name="change" checked> Ganti karya tiap bulan</label>
+   <div class="fields"><label>Ongkir PP per karya (Rp)<input type="number" name="shipping" min="0" max="99999999" value="50000" required></label>
+   <label>Ongkir dibayar${select('payer',[['kafe','Kafe'],['seniman','Seniman']],'kafe','Penanggung ongkir')}</label></div>
+   <div class="estimateTotal" aria-live="polite"></div>
+   <small>Ongkir mencakup antar dan kembali. Rotasi memakai karya berbeda dari satu seniman. Simulasi ini belum memeriksa jadwal atau mengirim tawaran.</small>
+   <a href="#/match${o?'/'+o.id:''}" class="btn dark">Cek kecocokan ${icon('ArrowUpRight',17)}</a>
+ </div>`,'wider')
+ const panel=$('#estimate'),field=name=>$('[name="'+name+'"]',panel)
+ function calculate(){
+   const months=+field('duration').value,rotate=field('change'),out=$('.estimateTotal',panel)
+   rotate.disabled=months===1
+   rotate.closest('label').hidden=rotate.disabled
+   if(!field('fee').validity.valid||!field('shipping').validity.valid){
+     out.textContent='Masukkan sewa dan ongkir dalam rupiah penuh. Isi 0 untuk pengiriman gratis.'
+     return
+   }
+   const cycles=rotate.checked?months:1
+   const sum=totals(+field('fee').value,months,+field('shipping').value,cycles,field('payer').value)
+   const lines=[['Sewa '+months+' bulan',sum.rent],['Ongkir PP untuk '+cycles+' karya',sum.transport],['Total biaya kafe',sum.pay],['Seniman setelah ongkir',sum.earn]]
+   out.innerHTML='<dl>'+lines.map(([label,n])=>`<div><dt>${label}</dt><dd>Rp${n.toLocaleString('id-ID')}</dd></div>`).join('')+'</dl>'+(sum.earn<0?'<small>Ongkir melebihi nilai sewa. Seniman perlu menutup selisihnya.</small>':'')
+ }
+ panel.oninput=calculate
+ calculate()
+}
 function guide(){
  const Q=[
  ['Bagaimana cara ikut pameran?','Buat akun seniman. Tambahkan foto, ukuran termasuk bingkai, tag, tarif sewa, harga jual dan tanggal ketersediaan di Studio. Pilih ruang lewat Match, lalu klik Ajukan Karya. Pemilik kafe juga bisa mengundangmu.'],
@@ -435,10 +528,19 @@ function guide(){
  ['Bagaimana jika karya rusak atau sewa berakhir?','Gunakan Lapor kendala untuk menjeda proses dan mencatat masalah. Pelapor dapat mencatat penyelesaian setelah kedua pihak sepakat. Ketika masa pajang habis, kafe mencatat pengiriman kembali. Seniman memeriksa kondisi dan mengonfirmasi penerimaan. Setelah itu rotasi berikutnya dimulai atau sewa ditutup.'],
  ['Bagaimana pengunjung bisa membeli?','Cetak QR dari halaman karya dan letakkan di sampingnya. Pengunjung bisa membaca cerita, melihat harga, dan menghubungi seniman tanpa akun. Seniman dan pembeli mengatur pembayaran secara langsung.'],
  ['Bagaimana komisi dihitung?','Jika lukisan seharga Rp1.000.000 terjual dengan komisi 10%, pemilik tempat menerima Rp100.000 dan seniman Rp900.000. Musea hanya mencatat kesepakatan dan tidak menangani dana.']]
- return `<div class="wrap page guide"><div><h1>Cara kerja Musea</h1><p class="desc">Temukan pasangan, sepakati biaya sewa, lalu catat perjalanan karya sampai kembali ke seniman.</p><a href="#/match" class="btn dark">Coba Match</a></div><section>${Q.map(([q,a],i)=>`<details ${!i?'open':''}><summary>${q}${icon('Plus',18)}</summary><p>${a}</p></details>`).join('')}</section></div>`
+ const steps=[
+   ['Pilih dinding dan karya','Seniman mengajukan karya atau kafe mengundang seniman. Coba posisi lukisan di foto dinding dan cek tanggal kosong lewat Match.'],
+   ['Sepakati sewa','Tentukan tarif, durasi, rotasi, komisi penjualan dan tanggung jawab jika rusak. Mitra bisa menawar ulang. Persetujuan terakhir mengunci jadwal.'],
+   ['Kirim dan pajang','Kafe membayar sewa langsung ke seniman. Setelah dana dikonfirmasi, karya diantar, diambil atau dikirim kurir. Kafe memeriksa kondisinya sebelum pemasangan.'],
+   ['Kembalikan atau ganti','Kafe mencatat pengembalian. Setelah seniman memastikan karya kembali, sewa selesai atau karya berikutnya dikirim sesuai jadwal rotasi.']
+ ]
+ return `<div class="wrap page"><div class="guideLead"><h1>Cara kerja Musea</h1><div class="row">${btn('estimate','Hitung sewa','btn line')}<a href="#/match" class="btn dark">Coba Match</a></div></div>
+ <ol class="journey">${steps.map(([name,body],i)=>`<li><span>0${i+1}</span><h3>${name}</h3><p>${body}</p></li>`).join('')}</ol>
+ <div class="guide"><h2>Pertanyaan umum</h2><section>${Q.map(([q,a],i)=>`<details ${!i?'open':''}><summary>${q}${icon('Plus',18)}</summary><p>${a}</p></details>`).join('')}</section></div></div>`
 }
 function render(scroll=true){
  close();unbind()
+ revealObserver?.disconnect()
  let [k,id,id2]=path()
  if(k==='utama')k=''
  chrome(k)
@@ -464,10 +566,16 @@ function render(scroll=true){
  }else if(k==='panduan')main.innerHTML=guide()
  else main.innerHTML=blank('Halaman tidak ditemukan','',`<a class="btn dark" href="#/">Beranda</a>`)
  if(scroll)window.scrollTo(0,0)
+ syncHeader()
+ main.classList.toggle('enter',scroll&&!!k)
+ if(!k&&scroll)revealHome()
 }
 async function act(b){
  const v=b.dataset.id,id=+v
  switch(b.dataset.act){
+  case 'turn':turnCollection(id);break
+  case 'estimate':estimate(item(id));break
+  case 'enlarge':modal(item(id).title,img(item(id)),'lightbox');break
   case 'login':case 'register':auth(b.dataset.act,dialog.open?afterAuth:null);break
   case 'studio':route('studio');break
   case 'logout':await save('logout',{},'Kamu sudah keluar','');break
@@ -488,7 +596,7 @@ async function act(b){
   case 'copy':try{await navigator.clipboard.writeText(location.href);flash('Tautan disalin')}catch{modal('Tautan',`<input readonly value="${esc(location.href)}">`);$('input',dialog).select()}break
   case 'close':close();break
   case 'exampleContact':modal('Profil contoh','<p>Profil ini dipakai untuk demonstrasi. Pada akun asli, pemilik bisa menambahkan email atau WhatsApp publik dari Studio.</p>');break
-  case 'menu':b.setAttribute('aria-expanded',$('#nav').classList.toggle('open'));break
+  case 'menu':setMenu(b.getAttribute('aria-expanded')!=='true');break
   case 'search':searchModal(path()[0]==='ruang'?'ruang':'karya');break
   case 'heart':await saveHeart(id);break
   case 'direction':{
@@ -506,10 +614,13 @@ async function act(b){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]')
- if(!e.target.closest('.burger')){$('#nav')?.classList.remove('open');$('.burger')?.setAttribute('aria-expanded','false')}
+ if(!e.target.closest('.burger'))setMenu(false)
  if(b)act(b).catch(problem)
  const link=e.target.closest('a')
- if(link&&link.getAttribute('href')===location.hash)close()
+ if(link&&link.getAttribute('href')===location.hash){
+   close()
+   if(header.contains(link))window.scrollTo({top:0,behavior:reduceMotion.matches?'instant':'smooth'})
+ }
 })
 document.addEventListener('submit',async e=>{
  const f=e.target;if(!f.dataset.form)return;e.preventDefault()

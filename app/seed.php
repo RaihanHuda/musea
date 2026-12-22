@@ -41,3 +41,14 @@ function seed(PDO $db): void {
         }
     }
 }
+
+// Append to existing classroom databases without replacing uploads or changing old links.
+function extendCollection(PDO $db): void {
+    $works=json_decode(file_get_contents(__DIR__.'/collection.json'),true,512,JSON_THROW_ON_ERROR);
+    $add=$db->prepare("INSERT INTO listings(owner,kind,title,category,description,photo,city,w,h,tags,price,rent,available_from,available_to)
+        SELECT id,'karya',?,?,?,?,city,?,?,?,?,?,?,? FROM users WHERE id=? AND demo=1 AND role='seniman'");
+    foreach ($works as $o) {
+        $add->execute([$o['title'],$o['category'],$o['description'],$o['photo'],$o['w'],$o['h'],json_encode($o['tags']),
+            $o['price'],$o['rent'],date('Y-m-d'),date('Y-m-d',strtotime('+12 months')),$o['owner']]);
+    }
+}

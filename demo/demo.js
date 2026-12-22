@@ -92,6 +92,21 @@ function advance(p,f,uid) {
     else {p.stage='selesai';p.state='selesai'}
   }
 }
+// Keep old uploads, saved works and contracts intact when the example gallery grows.
+export function mergeGallery(state,seed){
+  const existing=new Map(state.items.map(o=>[o.id,o]))
+  const additions=[]
+  for(const sample of seed.items){
+    const current=existing.get(sample.id)
+    if(current){
+      if(current.builtin===undefined)current.builtin=sample.id<=11||current.photo===sample.photo
+      continue
+    }
+    const owner=state.people.find(p=>p.id===sample.owner)
+    additions.push({...structuredClone(sample),name:owner.name,exampleDates:true})
+  }
+  state.items.unshift(...additions)
+}
 export function update(state,uid,op,f={}) {
   const {people,items,requests}=state
   const user=people.find(x=>x.id===uid)
@@ -142,7 +157,7 @@ export function update(state,uid,op,f={}) {
       check(f.start<=f.end&&f.end>=d,'Periode tidak sesuai.')
       const photo=f.photo||old?.photo
       check(photo,'Pilih gambar terlebih dahulu.')
-      const o={id:id||items.length+1,owner:uid,name:user.name,kind:user.role==='kafe'?'ruang':'karya',
+      const o={id:id||1+items.reduce((max,x)=>Math.max(max,x.id),0),owner:uid,name:user.name,kind:user.role==='kafe'?'ruang':'karya',
         title:f.title,category:f.category,city:f.city,w:+f.w,h:+f.h,description:f.description||'',
         tags,price:+f.price||0,commission:+f.commission||0,rent:+f.rent,area:f.area?JSON.parse(f.area):null,
         status:old?.status||'tersedia',photo,available_from:f.start,available_to:f.end,demo:1,exampleDates:false}
@@ -215,7 +230,7 @@ export async function request(op,fields) {
     if(!state){
       state=create()
       for(const o of state.items)o.exampleDates=true
-    }
+    } else mergeGallery(state,seed)
     return {result:update(state,uid,op,f),state}
   }
   let result

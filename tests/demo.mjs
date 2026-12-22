@@ -5,7 +5,7 @@ import {update} from '../dist/demo.js'
 
 const seed=JSON.parse(await readFile(new URL('../dist/fixtures.json',import.meta.url),'utf8'))
 assert.equal(seed.people.length,8)
-assert.equal(seed.items.length,11)
+assert.equal(seed.items.length,20)
 assert.ok(!/password|@example|token|email|api\.php/.test(JSON.stringify(seed)))
 const state={...seed,saved:{},requests:[]}
 for(const item of state.items)item.exampleDates=true
@@ -41,3 +41,12 @@ assert.equal(handle(0).bookings.length,0)
 const account=handle(0,'register',{role:'seniman',name:'Studio',city:'Bogor'})
 assert.equal(handle(account.uid).me.name,'Studio')
 console.log('OK · demo roles, schedule, offer, counteroffer, total, approval, two artwork handovers and local profile')
+const {mergeGallery}=await import('../dist/demo.js')
+const legacy={people:seed.people,items:[{id:12,title:'Unggahan saya'},...seed.items.filter(x=>x.id<=11)]}
+mergeGallery(legacy,seed)
+mergeGallery(legacy,seed)
+assert.equal(legacy.items.length,21)
+assert.equal(legacy.items.find(x=>x.id===12).title,'Unggahan saya')
+assert.equal(new Set(seed.items.map(x=>x.photo)).size,20)
+for(const o of seed.items)await readFile(new URL('../dist/'+o.photo,import.meta.url))
+console.log('OK · 16 artworks, 4 venues and existing browser uploads')

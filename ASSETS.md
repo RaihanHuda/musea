@@ -7,6 +7,7 @@ Seluruh profil, data sewa, lukisan dan interior dalam contoh adalah ilustrasi fi
 | `public/assets/hero.webp` | Interior kafe dengan lukisan sawah |
 | `public/assets/seni1.webp` hingga `seni6.webp` | Enam panel dari lembar karya |
 | `public/assets/seni7.webp` | Lukisan yang dipotong dari visual utama |
+| `public/assets/seni8.webp` hingga `seni16.webp` | Sembilan panel tambahan untuk katalog dan rotasi bulanan |
 | `public/assets/ruang1.webp` hingga `ruang4.webp` | Empat ruang dari lembar interior |
 | `public/logo.svg` | Lambang Musea dalam format SVG |
 

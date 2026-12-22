@@ -50,7 +50,7 @@ class Client:
 def test():
     cafe, artist, other = Client('cafe'), Client('artist'), Client('other')
     public = other.data()
-    assert len(public['items']) == 11 and not public['me']
+    assert len(public["items"]) == 20 and not public['me']
     assert all('email' not in u and 'password_hash' not in u for u in public['people'])
     other.token = 'invalid'
     other.post('demo', 403, id=1)

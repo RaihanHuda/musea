@@ -6,7 +6,7 @@ process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 // Serve only the allow-listed files. Neither PHP nor working data belong in the hosted demo.
 const entries = [
   'index.html','icons.js','logo.svg','match.js','rental.css','rental.js','style.css',
-  'assets/hero.webp', ...Array.from({length:7},(_,i)=>'assets/seni'+(i+1)+'.webp'),
+  'assets/hero.webp', ...Array.from({length:16},(_,i)=>'assets/seni'+(i+1)+'.webp'),
   ...Array.from({length:4},(_,i)=>'assets/ruang'+(i+1)+'.webp'),
   ...['DM-LICENSE.txt','Lucide-LICENSE.txt','QR-LICENSE.txt','Serif-LICENSE.txt','dm.woff2','italic.woff2','serif.woff2','qrcode.js'].map(x=>'vendor/'+x)
 ]
@@ -22,7 +22,15 @@ async function inspect(folder='') {
 }
 await inspect()
 for(const path of entries)await copyFile('public/'+path,'dist/'+path)
-for(const path of ['demo.js','fixtures.json'])await copyFile('demo/'+path,'dist/'+path)
+await copyFile('demo/demo.js','dist/demo.js')
+const seed=JSON.parse(await readFile('demo/fixtures.json','utf8'))
+const works=JSON.parse(await readFile('app/collection.json','utf8'))
+for(const work of works){
+  const {name,city}=seed.people.find(p=>p.id===work.owner)
+  seed.items.unshift({...work,name,city,kind:'karya',commission:0,area:null,status:'tersedia',demo:1})
+}
+for(const o of seed.items)o.builtin=true
+await writeFile('dist/fixtures.json',JSON.stringify(seed))
 let app=await readFile('public/app.js','utf8')
 const replaceBlock=(start,end,replacement)=>{
   const i=app.indexOf(start),j=app.indexOf(end,i)
@@ -36,8 +44,8 @@ replaceBlock(' <label>Kontak publik<input',' <label>Profil singkat<textarea','')
 app=app.replace('Mode demo · Profil, tempat, dan karya contoh bersifat fiktif.', 'Demo · Perubahan hanya tersimpan di browser ini.')
   .replace('Akun dibuat','Profil demo dibuat')
   .replace('const label=o?.title||person(path()[1])?.name',`const label=o?.title||person(path()[1])?.name
- if(o?o.id>11:Number(path()[1])>8)return modal('Tersimpan di browser ini','<p>QR lintas perangkat tersedia untuk karya dan profil bawaan. Unggahan demo hanya tersimpan di browser ini.</p>')`)
-  .replace("case 'copy':try{", "case 'copy':if(Number(path()[1])>11)return flash('Unggahan ini hanya tersedia di browser ini.');try{")
+ if(o?!o.builtin:Number(path()[1])>8)return modal('Tersimpan di browser ini','<p>QR lintas perangkat tersedia untuk karya dan profil bawaan. Unggahan demo hanya tersimpan di browser ini.</p>')`)
+  .replace("case 'copy':try{", "case 'copy':if(!item(path()[1])?.builtin)return flash('Unggahan ini hanya tersedia di browser ini.');try{")
 if(/api\.php|type="password"/.test(app))throw Error('Demo masih bergantung pada server lokal.')
 await writeFile('dist/app.js',app)
 const rental=(await readFile('public/rental.js','utf8'))
