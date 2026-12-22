@@ -22,6 +22,52 @@ export function totals(rate,months,shipping,cycles,payer) {
   return {rent,transport,pay:rent+(payer==='kafe'?transport:0),earn:rent-(payer==='seniman'?transport:0)}
 }
 
+// Export all-day periods. Calendar end dates are exclusive.
+export function rentalCalendar(p){
+  const clean=value=>String(value).replace(/\\/g,'\\\\').replace(/\r\n?|\n/g,'\\n').replace(/[,;]/g,'\\export function rentals(')
+  const date=s=>s.replaceAll('-','')
+  const stamp=new Date().toISOString().slice(0,19).replace(/[-:]/g,'')+'Z'
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Musea//Sewa Karya//ID','CALSCALE:GREGORIAN']
+  const t=p.terms
+  for(const s of t.slots){
+    const end=new Date(Date.parse(s.to)+86400000).toISOString().slice(0,10)
+    lines.push('BEGIN:VEVENT','UID:musea-'+p.id+'-'+s.id+'-'+date(s.from)+'@musea.invalid','DTSTAMP:'+stamp,
+      'DTSTART;VALUE=DATE:'+date(s.from),'DTEND;VALUE=DATE:'+date(end),
+      'SUMMARY:Musea · '+clean(s.title),'LOCATION:'+clean(t.cafeName),
+      'DESCRIPTION:'+clean('Karya '+t.artistName+'. Hari terakhir pajang '+s.to+'. Periksa pengembalian di Studio.'),
+      'TRANSP:TRANSPARENT','END:VEVENT')
+  }
+  lines.push('END:VCALENDAR')
+  const encoder=new TextEncoder()
+  return lines.map(line=>{
+    let result='',size=0
+    for(const ch of line){
+      const n=encoder.encode(ch).length
+      if(size+n>75){result+='\r\n ';size=1}
+      result+=ch;size+=n
+    }
+    return result
+  }).join('\r\n')+'\r\n'
+}
+
+export function rentalProgress(p){
+  const t=p.terms
+  const steps=[
+    ['lokasi','Titik serah',t.cafe],['tujuan','Alamat kembali',t.artist],
+    ['bayar','Pembayaran',t.cafe],['lunas','Dana diterima',t.artist]
+  ]
+  const repeating=[
+    ['kirim','Penyerahan',t.artist],['terima','Pemeriksaan',t.cafe],
+    ['pasang','Pemasangan',t.installer==='kafe'?t.cafe:t.artist],
+    ['kembali','Pengembalian',t.cafe],['pulang','Penerimaan akhir',t.artist]
+  ]
+  const current=p.current_slot?repeating:steps.concat(repeating)
+  const index=current.findIndex(([key])=>key===p.stage)
+  const done=p.current_slot?steps.length+p.current_slot*repeating.length+index:index
+  const total=steps.length+repeating.length*t.slots.length
+  return {current,index,done,total}
+}
+
 export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,person,data,me,blank,contactLink}) {
   const find=id=>data.requests.find(p=>p.id===Number(id))
   const hidden=(name,value)=>`<input type="hidden" name="${name}" value="${esc(value)}">`
@@ -172,11 +218,43 @@ export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,
     }).join('')}</section>`
   }
   const button=(p,act,label,primary=false)=>btn('lease',label,primary?'btn dark':'btn line small',p.id+'-'+act)
+  function changes(p){
+    const old=p.events.filter(e=>e.terms).at(-2)?.terms
+    if(!old||p.state!=='menunggu')return ''
+    const fields=t=>[
+      ['Periode',range(t.start,t.end)],['Rotasi',t.slots.map(s=>s.title).join(' → ')],
+      ['Sewa per bulan',amount(t.rate)],['Ongkir per karya',amount(t.shipping)],['Ongkir dibayar',role(t.payer)],
+      ['Metode kirim',methods.find(x=>x[0]===t.delivery)?.[1]],['Pemasangan',role(t.installer)],
+      ['Komisi',t.commission+'%'],['Perawatan',t.care],['Catatan',t.note||'Tanpa catatan'],
+      ['Total kafe',amount(t.rent+(t.payer==='kafe'?t.transport:0))],
+      ['Seniman setelah ongkir',amount(t.rent-(t.payer==='seniman'?t.transport:0))]
+    ]
+    const before=fields(old)
+    const diff=fields(p.terms).map(([key,value],i)=>{
+      const from=before[i][1]
+      return from===value?'':`<div><dt>${key}</dt><dd><del>${esc(from)}</del> <strong>${esc(value)}</strong></dd></div>`
+    }).join('')
+    return diff?`<section class="changes"><strong>Perubahan dari tawaran sebelumnya</strong><dl>${diff}</dl></section>`:''
+  }
+  function progressView(p){
+    const t=p.terms,{current,index,done,total}=rentalProgress(p)
+    const label=actor=>esc(actor===t.artist?t.artistName:t.cafeName)
+    const next=current[index+1]
+    const later=t.slots[p.current_slot+1]
+    const upcoming=next?label(next[2])+' · '+next[1]:later?'Pengiriman '+esc(later.title):'Sewa selesai'
+    return `<div class="progressView"><div class="whoNext"><strong>${p.incident||p.cancel_by?'Proses dijeda':current[index][2]===me.id?'Giliranmu':'Giliran '+label(current[index][2])}</strong>
+      <small>Langkah ${done+1} dari ${total}</small></div>
+      <progress max="${total}" value="${done}" aria-label="Tahap selesai"></progress>
+      <details><summary>Urutan untuk karya ini ${icon('ChevronDown',16)}</summary>
+      <ol>${current.map(([,name,actor],i)=>`<li ${i===index?'aria-current="step"':''}><span>${i<index?icon('Check',14):i+1}</span>${name}<small>${label(actor)}</small></li>`).join('')}</ol></details>
+      ${p.incident||p.cancel_by?'':`<p class="hint">Berikutnya · ${upcoming}</p>`}</div>`
+  }
   function panel(p) {
     const t=p.terms
     const respond=(act,label,primary)=>button(p,act,label,primary)
     const who=id=>esc(id===t.artist?t.artistName:t.cafeName)
     if(p.state==='menunggu')return `<div class="stepPanel"><span class="label">Penawaran ${p.revision}</span>
+      ${changes(p)}
       ${p.recipient===me.id?`<h3>Tinjau tawaran</h3><p>${who(p.sender)} sudah menyetujui rincian ini. Kamu bisa mengubah syarat sebelum menyetujui sewa.</p>
       ${respond('diterima','Setujui sewa',true)}<div class="row">${respond('counter','Tawar ulang') }${respond('ditolak','Tolak')}</div>`:
       `<h3>Menunggu tanggapan</h3><p>Tawaran sudah masuk ke Studio ${who(p.recipient)}. Jadwal baru dikunci saat disetujui.</p>${respond('dibatalkan','Tarik penawaran')}`}</div>`
@@ -185,11 +263,9 @@ export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,
     const slot=t.slots[p.current_slot]
     const responsible=actor===me.id
     const cancelable=['lokasi','tujuan','bayar'].includes(p.stage)
-    const progress=['lokasi','tujuan','bayar','lunas','kirim','terima','pasang','kembali','pulang']
-    const hit=progress.indexOf(p.stage)
     return `<div class="stepPanel">
-      <span class="label">Karya ${p.current_slot+1} dari ${t.slots.length} · ${esc(slot.title)}</span>
-      <div class="stepMeter" aria-hidden="true">${progress.map((k,i)=>`<i class="${i<=hit?'done':''}"></i>`).join('')}</div>
+      <div class="mini">${img(slot)}<div><span class="label">Karya ${p.current_slot+1} dari ${t.slots.length}</span><strong>${esc(slot.title)}</strong><p class="hint">${range(slot.from,slot.to)}</p></div></div>
+      ${progressView(p)}
       <h3>${p.incident?'Ada kendala':p.cancel_by?'Permintaan pembatalan':p.stage==='kembali'?'Sedang dipajang':action}</h3>
       <p>${responsible?esc(hint):`Menunggu ${who(actor)} untuk langkah “${action}”.`}</p>
       ${responsible?(p.cancel_by?respond('setujubatal','Setujui pembatalan')+respond('lanjut','Lanjutkan sewa'):respond(override||p.stage,action,true)):''}
@@ -216,6 +292,7 @@ export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,
         <aside>${panel(p)}
          <div class="row toolsLine">${contactLink(peer,s)}<a href="#/preview/${s.id}/${p.room}" class="textBtn">Pratinjau</a>
          ${btn('qr',icon('QrCode',17)+' QR karya','textBtn',s.id)}
+         ${p.state==='diterima'?btn('lease',icon('CalendarDays',17)+' Unduh jadwal (.ics)','textBtn',p.id+'-calendar'):''}
          ${btn('print','Cetak rincian','textBtn')}</div>
          ${history(p)}
         </aside>
@@ -225,6 +302,14 @@ export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,
     const [id,act]=str.split('-'),p=find(id)
     if(!p)return
     const t=p.terms
+    if(act==='calendar'&&p.state==='diterima'){
+      const link=document.createElement('a')
+      link.href=URL.createObjectURL(new Blob([rentalCalendar(p)],{type:'text/calendar;charset=utf-8'}))
+      link.download='Musea-sewa-'+p.id+'.ics'
+      link.click()
+      setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+      return
+    }
     if(act==='counter')return proposal(p.art+'-'+p.room,p)
     const decision=['diterima','dibatalkan','ditolak'].includes(act)
     const [title,hint]=({
@@ -236,12 +321,28 @@ export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,
       setujubatal:['Setujui pembatalan','Pastikan belum ada pembayaran atau pengiriman.'],
       lanjut:['Lanjutkan sewa','Jelaskan kenapa sewa ingin diteruskan.']
     })[act]||step(p).slice(1,3)
+    const prompts={
+      lokasi:'Nama penerima, titik masuk, alamat dan jam penerimaan',
+      tujuan:'Alamat kembali, waktu pengembalian dan kontak penerima',
+      bayar:'Tanggal, jumlah sewa dan referensi singkat',
+      lunas:'Tanggal penerimaan dan jumlah yang diterima',
+      kirim:'Waktu penyerahan, kondisi bingkai dan kemasan',
+      terima:'Kondisi saat dibuka, permukaan, sudut bingkai dan kelengkapan',
+      pasang:'Lokasi dinding, waktu pemasangan, kestabilan pengait dan posisi QR',
+      kembali:'Jam pengembalian, kondisi terakhir dan cara pengemasan',
+      pulang:'Kondisi dibandingkan foto awal dan kelengkapan saat kembali',
+      kendala:'Kapan terjadi, bagian yang terdampak dan solusi yang kamu minta',
+      pulih:'Kesepakatan perbaikan, penanggung biaya dan kondisi terbaru'
+    }
+    const handoff=['kirim','terima','pasang','kembali','pulang'].includes(act)
     modal(title,`<form class="stack" data-form="${decision?'respond':'progress'}">
       ${identity(p)}${hidden(decision?'state':'action',act)}
       <strong>${esc(t.slots[p.current_slot].title)} · ${esc(t.cafeName)}</strong>
       <p>${esc(hint)}</p>
+      ${handoff?`<div class="handoffInfo"><strong>${esc(methods.find(m=>m[0]===t.delivery)?.[1])}</strong>
+        <small>Ongkir ditanggung ${role(t.payer).toLowerCase()} · Pemasangan oleh ${role(t.installer).toLowerCase()}</small><p>${esc(t.care)}</p></div>`:''}
       ${act==='diterima'?`${termsView(t)}${check('Saya telah membaca dan menyetujui seluruh rincian sewa di atas.') }`:
-        `<label>Catatan untuk mitra<textarea name="note" maxlength="${decision?500:700}" required></textarea><small>Hanya kedua pihak yang dapat membaca riwayat. Jangan tulis kata sandi, PIN, OTP atau data kartu.</small></label>`}
+        `<label>Catatan untuk mitra<textarea name="note" placeholder="${esc(prompts[act]||'Tulis alasan dan hal yang sudah disepakati.')}" maxlength="${decision?500:700}" required></textarea><small>Hanya kedua pihak yang dapat membaca riwayat. Jangan tulis kata sandi, PIN, OTP atau data kartu.</small></label>`}
       ${['kirim','kembali'].includes(act)&&t.delivery==='kurir'?'<label>Kurir dan nomor resi<input name="tracking" placeholder="Nama kurir dan resi" maxlength="100"></label>':''}
       ${['kirim','terima','pasang','kembali','pulang','kendala','pulih'].includes(act)?'<label>Foto kondisi karya (opsional)<input name="photo" type="file" accept="image/jpeg,image/webp,image/png"><small>JPG, PNG, WebP hingga 6 MB. Hindari label alamat atau wajah. Foto hanya tersedia di riwayat mitra.</small></label>':''}
       <button class="btn dark">${act==='diterima'?'Konfirmasi kesepakatan':'Simpan konfirmasi'}</button></form>`,'wider')

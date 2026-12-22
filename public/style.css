@@ -180,17 +180,43 @@ dialog.lightbox{width:fit-content;max-width:96vw;background:#141b16;color:var(--
 .estimateTotal dl>div:nth-last-child(-n+2) :is(dt,dd){color:var(--forest);font-weight:650}
 .guideLead{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .page .guideLead h1{margin:0}
-.journey{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(20px,2.4vw,40px);margin:44px 0 60px;padding:0;list-style:none}
-.journey li{border-top:1px solid #9eae99;padding-top:12px}
-.journey span{font-family:var(--serif);font-style:italic;font-size:2.25rem;color:#5b7558}
-.journey h3{margin:8px 0 14px}
-.journey p{color:var(--sub);line-height:1.65;font-size:.96rem}
-.guide summary svg{transition:transform .25s}
-@media(max-width:1050px){.journey{grid-template-columns:repeat(2,1fr)}}
+.guideTour{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6%;align-items:start;margin:35px 0 70px}
+.guideScene{background:var(--forest);color:var(--paper);border-radius:24px;overflow:hidden;position:sticky;top:var(--rail)}
+.guideStill{height:clamp(175px,22vw,310px);background:url(assets/hero.webp) 89% 42%/cover}
+.guideNote{padding:clamp(22px,3vw,42px)}
+.guideNote .label,.guideNote small{color:#e8dcbb}
+.guideNote h2{margin-bottom:24px;font-size:clamp(2.35rem,3.5vw,3.9rem)}
+.guideNote em{white-space:nowrap}
+.exampleArt{display:flex;align-items:center;gap:16px;padding:13px 0;border-top:1px solid #ffffff38}
+.exampleArt strong{display:block;font-size:1.14rem;font-weight:500}
+.exampleArt a{margin-left:auto;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff54;flex:none}
+.exampleArt a:hover{background:#ffffff26}
+.sampleArt{width:62px;height:62px;border-radius:7px;background:url(assets/seni7.webp) center/cover;flex:none}
+.exampleArt+.exampleArt .sampleArt{background-image:url(assets/seni6.webp)}
+.journey{margin:20px 0 0;padding:0;list-style:none}
+.journey li{border-bottom:1px solid var(--stroke)}
+.journey summary{display:flex;align-items:center;gap:18px;line-height:1.2;list-style:none;padding-block:15px;font:1.86rem/1.12 var(--serif)}
+.journey summary span{color:#687864;font-size:1.45rem;font-style:italic;width:1.3em;flex:none}
+.journey summary svg{margin-left:auto}
+.guide summary svg,.journey summary svg{transition:transform .25s}
+.journey details[open] svg{transform:rotate(180deg)}
+.journey summary:hover,.journey details[open] summary{color:var(--moss)}
+.journey .instructions{padding:0 0 20px 48px;animation:settle .34s var(--ease)}
+.instructions p{margin:0 0 13px;font-size:.97rem;color:#3f4d40}
+.instructions .example{padding:12px 16px;background:var(--sage);border-radius:12px;font-size:.9rem;margin:0}
+.example strong{display:block;color:var(--forest)}
+.guideTour .segments [aria-pressed=true]{background:white;box-shadow:0 1px 5px #10271016}
+@media(max-width:850px){
+  .guideTour{grid-template-columns:minmax(0,1fr);gap:34px;margin:28px 0 45px}
+  .guideScene{position:static}
+  .guideStill{height:clamp(175px,52vw,300px)}
+}
 @media(max-width:610px){
-  .journey{grid-template-columns:1fr;gap:18px;margin:26px 0 42px}
-  .journey li{display:grid;grid-template-columns:38px 1fr;column-gap:10px}
-  .journey p{grid-column:2}.journey h3{margin:10px 0}.journey span{font-size:1.9rem}
+  .journey summary{font-size:1.5rem;gap:10px}
+  .journey summary span{font-size:1.12rem}
+  .journey .instructions{padding-left:0}
+  .exampleArt{gap:10px}.exampleArt strong{font-size:1rem}
+  .guideLead .btn{padding-inline:15px}
   .estimateTotal{padding:7px 11px}.estimateTotal dl>div{font-size:.82rem}
   #estimate input,#estimate select{padding-left:9px;font-size:.94rem}
 }

@@ -2,6 +2,7 @@
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import {update} from '../dist/demo.js'
+import {rentalCalendar,rentalProgress,rentals} from '../dist/rental.js'
 
 const seed=JSON.parse(await readFile(new URL('../dist/fixtures.json',import.meta.url),'utf8'))
 assert.equal(seed.people.length,8)
@@ -18,12 +19,31 @@ const {id}=handle(5,'propose',offer)
 assert.equal(handle(1).requests[0].terms.rent,450000)
 assert.equal(handle(2).requests.length,0)
 handle(1,'counter',{...offer,id,rate:'250000',revision:1})
+const page=()=>rentals({data:handle(5),me:handle(5).me,person:i=>seed.people.find(p=>p.id===i),
+  esc:x=>String(x??''),img:()=>'',btn:(_,label)=>label,icon:()=>'',contactLink:()=>'',range:(a,b)=>a+' '+b}).page(id)
+assert.match(page(),/<del>Rp225.000<\/del> <strong>Rp250.000<\/strong>/)
 assert.equal(handle(5).requests[0].terms.transport,100000)
 handle(5,'respond',{id,revision:2,state:'diterima',consent:'1'})
 assert.equal(handle(5).requests[0].terms.rent,500000)
 assert.equal(handle(0).bookings.length,2)
+const proposal=handle(5).requests[0],calendar=rentalCalendar(proposal)
+assert.equal(calendar.match(/BEGIN:VEVENT/g).length,2)
+assert.ok(calendar.includes('DTEND;VALUE=DATE:'+proposal.terms.slots[1].from.replaceAll('-','')))
+assert.ok(!calendar.includes(proposal.terms.care))
+const malicious=structuredClone(proposal)
+malicious.terms.cafeName='Kafe, Senja; '+ '雨'.repeat(40)+'\r\nATTENDEE:test'
+const folded=rentalCalendar(malicious)
+assert.ok(!folded.includes('\nATTENDEE:'))
+assert.ok(folded.split('\r\n').every(line=>Buffer.byteLength(line)<=75))
 let revision=3
-const move=(uid,action)=>handle(uid,'progress',{id,revision:revision++,action,note:'Simulasi'})
+const move=(uid,action)=>{
+  const progress=rentalProgress(handle(5).requests[0])
+  assert.equal(progress.total,14)
+  assert.equal(progress.done,revision-3)
+  assert.deepEqual(progress.current[progress.index].filter((_,i)=>i!==1),[action,uid])
+  assert.ok(page().includes('Langkah '+(revision-2)+' dari 14'))
+  handle(uid,'progress',{id,revision:revision++,action,note:'Simulasi'})
+}
 move(5,'lokasi')
 move(1,'tujuan')
 move(5,'bayar')

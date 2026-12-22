@@ -32,9 +32,6 @@ dl.costs>div:last-child {border-bottom:0}
 .stepPanel .btn:not(.small) {width:100%}
 .stepPanel .row {gap:9px}
 .stepPanel .small {font-size:.88rem;padding:10px 16px}
-.stepMeter {display:flex;gap:5px}
-.stepMeter i {border-radius:3px;flex:1;height:4px;background:#cbd7c9}
-.stepMeter .done {background:var(--moss)}
 .timeline {margin-top:39px}
 .timeline>h3 {margin-bottom:24px}
 .timeline article {border-left:1px solid #c8d3c7;padding:0 0 26px 22px;margin-left:5px;position:relative}
@@ -81,3 +78,27 @@ dl.costs>div:last-child {border-bottom:0}
 .demoNote {margin:-6px 0 24px;line-height:1.5}
 .displayed {margin:18px 0 8px}
 .displayed a {text-decoration:underline}
+.stepPanel .mini{border-bottom:1px solid #254a362e;padding-bottom:15px}
+.stepPanel .mini .label{font-size:.72rem;margin-bottom:3px}
+.whoNext,.progressView summary,.progressView li{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.whoNext small{white-space:nowrap}
+.progressView progress{display:block;appearance:none;width:100%;border:none;height:6px;border-radius:10px;overflow:hidden;margin:10px 0 12px;background:#cad8c7}
+.progressView progress::-webkit-progress-bar{background:#cad8c7}
+.progressView progress::-webkit-progress-value{background:var(--moss)}
+.progressView progress::-moz-progress-bar{background:var(--moss)}
+.progressView summary{cursor:pointer;font-size:.92rem;font-weight:550;list-style:none}
+.progressView details[open] summary svg{transform:rotate(180deg)}
+.progressView ol{padding:0;list-style:none}
+.progressView li{font-size:.87rem;padding:7px 0;justify-content:start}
+.progressView li small{margin-left:auto;text-align:right;font-size:.81rem;max-width:40%}
+.progressView li span{display:grid;place-items:center;flex:none;background:#fff9;width:22px;height:22px;font-size:.78rem;border-radius:50%}
+.progressView li[aria-current]{font-weight:bold}
+.progressView li[aria-current] span{background:var(--forest);color:white}
+.stepPanel .progressView .hint{margin:7px 0 0}
+.changes,.handoffInfo{padding:16px;border-radius:14px;background:#fffdf6;font-size:.92rem}
+.handoffInfo{background:var(--sage);display:grid;gap:7px}
+.changes dl{margin:5px 0 0}
+.changes dl>div{font-size:.85rem;gap:6px}
+.changes dd{max-width:63%}
+.changes del{display:block;font-weight:400;color:#77544e}
+.changes dl>div:last-child{border:none}

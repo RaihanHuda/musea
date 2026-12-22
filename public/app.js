@@ -529,13 +529,26 @@ function guide(){
  ['Bagaimana pengunjung bisa membeli?','Cetak QR dari halaman karya dan letakkan di sampingnya. Pengunjung bisa membaca cerita, melihat harga, dan menghubungi seniman tanpa akun. Seniman dan pembeli mengatur pembayaran secara langsung.'],
  ['Bagaimana komisi dihitung?','Jika lukisan seharga Rp1.000.000 terjual dengan komisi 10%, pemilik tempat menerima Rp100.000 dan seniman Rp900.000. Musea hanya mencatat kesepakatan dan tidak menangani dana.']]
  const steps=[
-   ['Pilih dinding dan karya','Seniman mengajukan karya atau kafe mengundang seniman. Coba posisi lukisan di foto dinding dan cek tanggal kosong lewat Match.'],
-   ['Sepakati sewa','Tentukan tarif, durasi, rotasi, komisi penjualan dan tanggung jawab jika rusak. Mitra bisa menawar ulang. Persetujuan terakhir mengunci jadwal.'],
-   ['Kirim dan pajang','Kafe membayar sewa langsung ke seniman. Setelah dana dikonfirmasi, karya diantar, diambil atau dikirim kurir. Kafe memeriksa kondisinya sebelum pemasangan.'],
-   ['Kembalikan atau ganti','Kafe mencatat pengembalian. Setelah seniman memastikan karya kembali, sewa selesai atau karya berikutnya dikirim sesuai jadwal rotasi.']
+   ['Siapkan profil','Unggah foto karya dari depan. Cantumkan medium, ukuran termasuk bingkai, kota, harga sewa per bulan, dan tanggal kosong. Tambahkan beberapa karya bila ingin menawarkan rotasi.','Foto dinding dari depan dan tandai area pajang. Ukur lebar dan tinggi bidang kosong, lalu isi anggaran, jadwal, dan komisi penjualan. Daftarkan tiap bidang sebagai ruang terpisah.','Nala punya dua lukisan. Kopi Sela menyediakan dinding 200 × 115 cm untuk satu lukisan sekaligus.'],
+   ['Coba di dinding','Pilih karya di Match untuk melihat tempat yang muat dan punya setidaknya satu bulan kosong. Bandingkan tag dan kota, lalu geser lukisan di foto dinding.','Pilih ruang di Match. Bandingkan harga dan kecocokan tag, lalu periksa jarak lukisan dari meja atau lampu di Coba di Dinding. Pastikan ukuran aslinya sebelum memasang.','Menjelang Pulang berukuran 150 × 80 cm. Jika dipasang di tengah, tersisa 25 cm di setiap sisi.'],
+   ['Kirim penawaran','Buka ruang pamer lalu pilih Ajukan Karya. Tentukan tanggal mulai, durasi dan tarif. Untuk rotasi, pilih karya berbeda milikmu pada tiap bulan. Periksa ongkir sebelum mengirim.','Pilih Undang Seniman di halaman karya, lalu pilih dinding milikmu. Tentukan durasi, ganti karya tiap bulan bila perlu, dan isi biaya kirim pulang-pergi untuk setiap lukisan.','Kopi Sela menawarkan dua bulan dengan tarif Rp225.000 per bulan dan pergantian lukisan setelah bulan pertama.'],
+   ['Tawar dan sepakati','Buka Studio dan tinjau tawaran masuk. Periksa nominal yang kamu terima, metode pengiriman, komisi jika terjual, pemasangan, dan tanggung jawab kerusakan. Gunakan Tawar ulang untuk mengubah syarat.','Bandingkan versi terbaru dengan tawaran sebelumnya. Periksa biaya sewa dan ongkir, penanggung pemasangan serta ketentuan perawatan. Persetujuan mengunci jadwal dan membatalkan tawaran yang bentrok.','Nala menawar Rp250.000 per bulan. Dengan ongkir Rp50.000 per karya ditanggung kafe, total kafe Rp600.000 dan Nala menerima Rp500.000.'],
+   ['Alamat dan pembayaran','Tunggu kafe mencatat titik penerimaan. Masukkan alamat pengembalian dan koordinasikan pembayaran langsung. Konfirmasi dana setelah memeriksa nominal yang diterima.','Masukkan titik serah, jam penerimaan, dan penerima di rincian kerja sama. Setelah seniman mengisi tujuan pengembalian, bayar sewa langsung ke seniman dan catat referensinya. Ongkir terpisah.','Kafe mencatat pembayaran sewa dua bulan di awal. Musea mencatat konfirmasi kedua pihak. Pada mode demo gunakan data fiktif tanpa transfer.'],
+   ['Antar dan periksa','Lindungi sudut bingkai, foto kondisi karya sebelum dibungkus, lalu serahkan sesuai metode yang disepakati. Catat waktu dan penerima atau nama kurir serta resi.','Periksa kemasan, permukaan lukisan dan sudut bingkai saat tiba. Simpan foto kondisi. Bila ada kerusakan, laporkan kendala sebelum melanjutkan ke pemasangan.','Seniman mengirim lukisan pertama dengan kurir. Riwayat mencatat waktu penyerahan dan kondisi saat kafe menerima paket.'],
+   ['Pajang dan pasang QR','Jika kamu bertugas memasang, konfirmasi lokasi dan foto hasilnya. Bagikan kode QR karya agar pengunjung bisa melihat cerita dan kontakmu tanpa login.','Pasang sesuai kesepakatan, catat kondisi, dan letakkan QR di samping karya. Bila terjual, gunakan persentase komisi yang disepakati. Pembeli menerima karya setelah masa sewa selesai.','Dengan harga jual Rp3.750.000 dan komisi 10%, kafe mendapat Rp375.000 jika lukisan terjual melalui kafe.'],
+   ['Kembalikan atau rotasi','Periksa kondisi karya yang dikembalikan sebelum menutup periode. Jika ada kendala, catat dan sepakati solusinya. Setelah penerimaan dikonfirmasi, lanjutkan pengiriman berikutnya atau tutup sewa.','Di akhir periode, dokumentasikan kondisi, kemas ulang dan kembalikan sesuai metode yang disepakati. Catat bukti penyerahan dan ganti QR ketika lukisan berikutnya dipasang.','Setelah Nala mengonfirmasi Menjelang Pulang kembali, Pasang Sore dikirim untuk bulan kedua. Sewa selesai saat karya terakhir diterima kembali.']
  ]
+ const cafe=me?.role==='kafe'
  return `<div class="wrap page"><div class="guideLead"><h1>Cara kerja Musea</h1><div class="row">${btn('estimate','Hitung sewa','btn line')}<a href="#/match" class="btn dark">Coba Match</a></div></div>
- <ol class="journey">${steps.map(([name,body],i)=>`<li><span>0${i+1}</span><h3>${name}</h3><p>${body}</p></li>`).join('')}</ol>
+ <div class="guideTour">
+ <section><div class="segments" role="group" aria-label="Panduan untuk">
+ ${['Seniman','Pemilik kafe'].map((role,i)=>`<button type="button" data-act="guideRole" data-id="${i}" aria-pressed="${Boolean(i)===cafe}">${icon(i?'Store':'Brush',18)} ${role}</button>`).join('')}</div>
+ <ol class="journey">${steps.map(([name,artist,venue,example],i)=>`<li><details name="stages" ${i===0?'open':''}><summary><span>0${i+1}</span>${name}${icon('ChevronDown',18)}</summary>
+ <div class="instructions"><p data-for="0" ${cafe?'hidden':''}>${artist}</p><p data-for="1" ${cafe?'':'hidden'}>${venue}</p>
+ <p class="example"><strong>Contoh</strong> ${example}</p></div></details></li>`).join('')}</ol></section>
+ <aside class="guideScene"><div class="guideStill"></div><div class="guideNote"><span class="label">Contoh rotasi · 2 bulan</span><h2>Satu dinding, <em>dua lukisan.</em></h2>
+ ${[7,6].map((id,i)=>`<div class="exampleArt"><div class="sampleArt"></div><div><small>Bulan ${i+1}</small><strong>${i?'Pasang Sore':'Menjelang Pulang'}</strong></div>${item(id)?.demo&&item(8)?.demo?`<a href="#/preview/${id}/8" aria-label="Pratinjau bulan ${i+1}">${icon('ArrowUpRight',20)}</a>`:''}</div>`).join('')}
+ </div></aside></div>
  <div class="guide"><h2>Pertanyaan umum</h2><section>${Q.map(([q,a],i)=>`<details ${!i?'open':''}><summary>${q}${icon('Plus',18)}</summary><p>${a}</p></details>`).join('')}</section></div></div>`
 }
 function render(scroll=true){
@@ -573,6 +586,11 @@ function render(scroll=true){
 async function act(b){
  const v=b.dataset.id,id=+v
  switch(b.dataset.act){
+  case 'guideRole':
+    $$('[data-act="guideRole"]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)))
+    $$('.instructions [data-for]').forEach(el=>el.hidden=el.dataset.for!==v)
+    if(!$('.journey details[open]'))$('.journey details').open=true
+    break
   case 'turn':turnCollection(id);break
   case 'estimate':estimate(item(id));break
   case 'enlarge':modal(item(id).title,img(item(id)),'lightbox');break
