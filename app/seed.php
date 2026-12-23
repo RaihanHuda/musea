@@ -52,3 +52,15 @@ function extendCollection(PDO $db): void {
             $o['price'],$o['rent'],date('Y-m-d'),date('Y-m-d',strtotime('+12 months')),$o['owner']]);
     }
 }
+
+function seedVenues(PDO $db): void {
+    if(!$db->query("SELECT 1 FROM users WHERE demo=1 LIMIT 1")->fetchColumn())return;
+    $profile=$db->prepare("INSERT INTO users(name,email,role,city,bio,demo) VALUES(?,?,'kafe',?,?,1)");
+    $listing=$db->prepare("INSERT INTO listings(owner,kind,title,category,description,photo,city,w,h,tags,rent,commission,available_from,available_to,area)
+      VALUES(?,'ruang',?,?,?,?,?,?,?,?,?,?,?,?,?)");
+    foreach(json_decode(file_get_contents(__DIR__.'/venues.json'),true,512,JSON_THROW_ON_ERROR) as $v){
+        $profile->execute([$v['name'],'venue-'.$v['owner'].'@example.invalid',$v['city'],$v['description']]);
+        $listing->execute([$db->lastInsertId(),$v['title'],$v['category'],$v['description'],$v['photo'],$v['city'],$v['w'],$v['h'],
+          json_encode($v['tags']),$v['rent'],$v['commission'],date('Y-m-d'),date('Y-m-d',strtotime('+12 months')),json_encode($v['area'])]);
+    }
+}

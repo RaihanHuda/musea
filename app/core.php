@@ -141,8 +141,30 @@ function catalog(int $uid, bool $demo): array {
       'me'=>$uid?account($uid):null,'demo'=>$demo,'token'=>$_SESSION['token'],'today'=>date('Y-m-d'),
       'people'=>query("SELECT id,name,city,role,bio,contact,demo FROM users WHERE id IN (SELECT owner FROM listings WHERE status<>'arsip') OR id=?",[$uid])->fetchAll(),
       'items'=>$items,
+      "exhibitions"=>publicExhibitions($items),
       'bookings'=>query("SELECT s.art,p.room,s.date_from,s.date_to,CASE WHEN p.stage='kembali' AND p.current_slot=s.seq THEN 1 ELSE 0 END AS displayed FROM rental_slots s JOIN proposals p ON p.id=s.proposal WHERE p.state='diterima'")->fetchAll(),
       'requests'=>$requests,
       'saved'=>$uid?query("SELECT listing FROM saved WHERE owner=?",[$uid])->fetchAll(PDO::FETCH_COLUMN):[]
     ];
+}
+
+function publicExhibitions(array $list): array {
+    $history=query("SELECT s.art,p.room,a.title,u.name AS artist,v.name AS venue,r.city,r.category,
+        date(i.at, '+7 hours') installed, date(e.at, '+7 hours') removed
+        FROM rental_events i JOIN proposals p ON p.id=i.proposal
+        JOIN rental_slots s ON s.proposal=p.id AND i.slot=s.seq
+        JOIN listings a ON s.art=a.id JOIN users u ON u.id=a.owner
+        JOIN listings r ON p.room=r.id JOIN users v ON v.id=r.owner
+        LEFT JOIN rental_events e ON e.proposal=p.id AND e.slot=s.seq AND e.action='kembali'
+        WHERE i.action='pasang'")->fetchAll();
+    $map=[];
+    foreach($list as $o)if($o['demo'])$map[$o['photo']]=$o;
+    foreach(json_decode(file_get_contents(__DIR__.'/exhibitions.json'),true,512,JSON_THROW_ON_ERROR) as [$a,$r,$from,$to]){
+        $art=$map["assets/seni$a.webp"]??null;
+        $venue=$map["assets/ruang$r.webp"]??null;
+        if(!$art||!$venue)continue;
+        $history[]=['art'=>$art['id'],'room'=>$venue['id'],'title'=>$art['title'],'artist'=>$art['name'],'venue'=>$venue['name'],
+          'category'=>$venue['category'],'city'=>$venue['city'],'installed'=>$from,'removed'=>$to,'sample'=>true];
+    }
+    return $history;
 }

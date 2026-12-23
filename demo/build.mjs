@@ -7,7 +7,7 @@ process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 const entries = [
   'index.html','icons.js','logo.svg','match.js','rental.css','rental.js','style.css',
   'assets/hero.webp', ...Array.from({length:16},(_,i)=>'assets/seni'+(i+1)+'.webp'),
-  ...Array.from({length:4},(_,i)=>'assets/ruang'+(i+1)+'.webp'),
+  ...Array.from({length:12},(_,i)=>'assets/ruang'+(i+1)+'.webp'),
   ...['DM-LICENSE.txt','Lucide-LICENSE.txt','QR-LICENSE.txt','Serif-LICENSE.txt','dm.woff2','italic.woff2','serif.woff2','qrcode.js'].map(x=>'vendor/'+x)
 ]
 const allowed=new Set([...entries,'app.js','demo.js','fixtures.json'])
@@ -22,14 +22,27 @@ async function inspect(folder='') {
 }
 await inspect()
 for(const path of entries)await copyFile('public/'+path,'dist/'+path)
-await copyFile('demo/demo.js','dist/demo.js')
+await writeFile('dist/demo.js',(await readFile('demo/demo.js','utf8')).replaceAll("from '../public/","from './"))
 const seed=JSON.parse(await readFile('demo/fixtures.json','utf8'))
 const works=JSON.parse(await readFile('app/collection.json','utf8'))
 for(const work of works){
   const {name,city}=seed.people.find(p=>p.id===work.owner)
   seed.items.unshift({...work,name,city,kind:'karya',commission:0,area:null,status:'tersedia',demo:1})
 }
+const venues=JSON.parse(await readFile('app/venues.json','utf8'))
+for(const v of venues){
+  seed.people.push({id:v.owner,role:'kafe',name:v.name,city:v.city,bio:v.description,contact:'',demo:1,builtin:true})
+  seed.items.unshift({...v,kind:'ruang',price:0,status:'tersedia',demo:1})
+}
 for(const o of seed.items)o.builtin=true
+for(const p of seed.people)p.builtin=true
+const records=JSON.parse(await readFile('app/exhibitions.json','utf8'))
+seed.exhibitions=records.map(([a,r,installed,removed])=>{
+  const art=seed.items.find(x=>x.photo==='assets/seni'+a+'.webp')
+  const room=seed.items.find(x=>x.photo==='assets/ruang'+r+'.webp')
+  if(!art||!room||art.w>room.w||art.h>room.h)throw Error('Periksa ukuran contoh pameran '+a+'/'+r)
+  return {art:art.id,room:room.id,installed,removed,sample:true,venue:room.name,city:room.city,category:room.category,title:art.title,artist:art.name}
+})
 await writeFile('dist/fixtures.json',JSON.stringify(seed))
 let app=await readFile('public/app.js','utf8')
 const replaceBlock=(start,end,replacement)=>{
@@ -44,13 +57,13 @@ replaceBlock(' <label>Kontak publik<input',' <label>Profil singkat<textarea','')
 app=app.replace('Mode demo · Profil, tempat, dan karya contoh bersifat fiktif.', 'Demo · Perubahan hanya tersimpan di browser ini.')
   .replace('Akun dibuat','Profil demo dibuat')
   .replace('const label=o?.title||person(path()[1])?.name',`const label=o?.title||person(path()[1])?.name
- if(o?!o.builtin:Number(path()[1])>8)return modal('Tersimpan di browser ini','<p>QR lintas perangkat tersedia untuk karya dan profil bawaan. Unggahan demo hanya tersimpan di browser ini.</p>')`)
+ if(o?!o.builtin:!person(path()[1])?.builtin)return modal('Tersimpan di browser ini','<p>QR lintas perangkat tersedia untuk karya dan profil bawaan. Unggahan demo hanya tersimpan di browser ini.</p>')`)
   .replace("case 'copy':try{", "case 'copy':if(!item(path()[1])?.builtin)return flash('Unggahan ini hanya tersedia di browser ini.');try{")
 if(/api\.php|type="password"/.test(app))throw Error('Demo masih bergantung pada server lokal.')
 await writeFile('dist/app.js',app)
 const rental=(await readFile('public/rental.js','utf8'))
  .replace('Akun contoh dapat dibuka siapa saja di laptop ini. Gunakan alamat, foto, dan data pembayaran fiktif saat mencoba.', 'Demo di browser ini. Gunakan data fiktif dan jangan melakukan pembayaran.')
- .replace('Sampaikan rekening pembayaran secara pribadi ke kafe.', 'Gunakan lokasi contoh saat simulasi.')
+ .replace('Sampaikan rekening pembayaran secara pribadi ke pemilik tempat.', 'Gunakan lokasi contoh saat simulasi.')
  .replace('Lakukan pembayaran ', 'Simulasikan pembayaran ')
  .replace('langsung ke seniman. Catat tanggal, nominal dan referensi singkat.', 'ke seniman tanpa transfer sungguhan. Masukkan tanggal dan referensi fiktif.')
  .replace('Cek dana masuk ', 'Simulasikan penerimaan ')

@@ -1,11 +1,11 @@
 // Interactive classroom edition. Only synthetic catalog entries are downloaded.
 // All mutations are isolated to this origin in the visitor's own browser.
-import {monthDate,pair} from './match.js'
-import {totals} from './rental.js'
+import {monthDate,pair} from '../public/match.js'
+import {totals} from '../public/rental.js'
 
 const today = () => new Date(Date.now()+7*3600000).toISOString().slice(0,10)
 const check = (condition,message='Tindakan ini tidak tersedia untuk akunmu.') => {
-  if(!condition) throw Error(message)
+  if(!condition) throw Object.assign(Error(message),{status:422})
 }
 const now = () => new Date().toISOString().slice(0,19).replace('T',' ')
 const fresh = async () => {
@@ -52,7 +52,7 @@ function makeTerms(f,art,room,state,uid) {
     const a=i?state.items.find(o=>o.id===+f['piece'+i]):art
     const from=monthDate(start,i)
     const to=monthDate(start,count===1?months:i+1,-1)
-    check(a?.owner===art.owner&&!slots.some(s=>s.id===a.id),'Cek kembali pilihan rotasi.')
+    check(a?.kind==='karya'&&a.owner===art.owner&&!slots.some(s=>s.id===a.id),'Cek kembali pilihan rotasi.')
     slots.push({id:a.id,title:a.title,price:a.price,photo:a.photo,size:a.w+' × '+a.h+' cm',from,to})
   }
   const {rent,transport}=totals(rate,months,shipping,count,f.payer)
@@ -86,7 +86,7 @@ function advance(p,f,uid) {
   } else if(act==='kendala') p.incident=uid
   else if(act==='mintabatal'&&i>=0&&i<=2) p.cancel_by=uid
   else {
-    check(act===p.stage&&actors[i]===uid)
+    check(i>=0&&act===p.stage&&actors[i]===uid)
     if(i<phases.length-1)p.stage=phases[i+1]
     else if(p.current_slot+1<t.slots.length) {p.current_slot++;p.stage='kirim'}
     else {p.stage='selesai';p.state='selesai'}
@@ -94,6 +94,12 @@ function advance(p,f,uid) {
 }
 // Keep old uploads, saved works and contracts intact when the example gallery grows.
 export function mergeGallery(state,seed){
+  for(const p of seed.people){
+    const existing=state.people.find(x=>x.id===p.id)
+    if(existing)existing.builtin=true
+    else state.people.push(structuredClone(p))
+  }
+  if(!state.exhibitions)state.exhibitions=structuredClone(seed.exhibitions)
   const existing=new Map(state.items.map(o=>[o.id,o]))
   const additions=[]
   for(const sample of seed.items){
@@ -119,7 +125,7 @@ export function update(state,uid,op,f={}) {
     o.available_to=monthDate(d,12)
   }
   for(const p of requests) if(p.state==='menunggu'&&p.date_from<d) cancel(p,'Tanggal mulai terlewat.')
-  if(op==='data') return {me:user||null,people,items:items.filter(o=>o.status!=='arsip'||o.owner===uid),
+  if(op==='data') return {me:user||null,people,exhibitions:state.exhibitions||[],items:items.filter(o=>o.status!=='arsip'||o.owner===uid),
     today:d,requests:requests.filter(mine),bookings:agenda(state),saved:state.saved[uid]||[],demo:true}
   if(op==='logout')return {uid:0}
   if(op==='demo') {
@@ -128,7 +134,7 @@ export function update(state,uid,op,f={}) {
   }
   if(op==='register') {
     check(f.name?.trim()&&f.city?.trim()&&['seniman','kafe'].includes(f.role))
-    const newId=people.length+1
+    const newId=1+people.reduce((max,x)=>Math.max(max,x.id),0)
     people.push({id:newId,name:f.name.trim(),city:f.city.trim(),role:f.role,contact:'',bio:'',demo:1})
     return {uid:newId}
   }
@@ -157,10 +163,10 @@ export function update(state,uid,op,f={}) {
       check(f.start<=f.end&&f.end>=d,'Periode tidak sesuai.')
       const photo=f.photo||old?.photo
       check(photo,'Pilih gambar terlebih dahulu.')
-      const o={id:id||1+items.reduce((max,x)=>Math.max(max,x.id),0),owner:uid,name:user.name,kind:user.role==='kafe'?'ruang':'karya',
+      const o={id:id||state.newListing||1+items.reduce((max,x)=>Math.max(max,x.id),0),owner:uid,name:user.name,kind:user.role==='kafe'?'ruang':'karya',
         title:f.title,category:f.category,city:f.city,w:+f.w,h:+f.h,description:f.description||'',
         tags,price:+f.price||0,commission:+f.commission||0,rent:+f.rent,area:f.area?JSON.parse(f.area):null,
-        status:old?.status||'tersedia',photo,available_from:f.start,available_to:f.end,demo:1,exampleDates:false}
+        status:old?.status||'tersedia',photo,available_from:f.start,available_to:f.end,demo:user.demo,exampleDates:false}
       if(old)Object.assign(old,o)
       else items.unshift(o)
       return {id:o.id}
@@ -174,7 +180,7 @@ export function update(state,uid,op,f={}) {
       else check(!requests.some(x=>x.art===art.id&&x.room===room.id&&x.state==='menunggu'),'Tawaran sudah ada. Lihat pengajuan di Studio.')
       const terms=makeTerms(f,art,room,state,uid)
       validate(terms,room,state)
-      const offer=op==='counter'?p:{id:requests.length+1,events:[],state:'menunggu',stage:'menunggu',current_slot:0,revision:0}
+      const offer=op==='counter'?p:{id:state.newProposal||requests.length+1,events:[],state:'menunggu',stage:'menunggu',current_slot:0,revision:0}
       Object.assign(offer,{terms,sender:uid,recipient:uid===art.owner?room.owner:art.owner,art:art.id,room:room.id,
         date_from:terms.start,date_to:terms.end,commission:terms.commission,price:art.price,note:terms.note})
       offer.revision++
@@ -197,7 +203,20 @@ export function update(state,uid,op,f={}) {
       }
       p.state=f.state
       log(p,uid,f.state,f.note)
-    } else if(op==='progress')advance(p,f,uid)
+    } else if(op==='progress'){
+      const seq=p.current_slot
+      advance(p,f,uid)
+      if(f.action==='pasang'){
+        const room=item(p.room),art=item(p.terms.slots[seq].id)
+        state.exhibitions??=[]
+        state.exhibitions.unshift({art:art.id,room:room.id,venue:room.name,city:room.city,category:room.category,
+          title:art.title,artist:art.name,installed:d,removed:null})
+      }
+      if(f.action==='kembali'){
+        const row=state.exhibitions?.find(x=>!x.removed&&x.room===p.room&&x.art===p.terms.slots[seq].id)
+        if(row)row.removed=d
+      }
+    }
     else throw Error('Tindakan tidak dikenali.')
     p.revision++
   }

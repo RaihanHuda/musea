@@ -2,17 +2,17 @@ import {pair,monthDate} from './match.js'
 
 const methods = [
   ['antar','Seniman antar dan jemput'],
-  ['ambil','Kafe ambil dan kembalikan'],
+  ['ambil','Pemilik tempat mengambil dan mengembalikan'],
   ['kurir','Kurir dua arah']
 ]
-const roles = [['kafe','Kafe'],['seniman','Seniman']]
-const role = v=>v==='kafe'?'Kafe':'Seniman'
+const roles = [['kafe','Pemilik tempat'],['seniman','Seniman']]
+const role = v=>v==='kafe'?'Pemilik tempat':'Seniman'
 const amount = n=>'Rp'+Number(n).toLocaleString('id-ID')
-const transfer = 'Kafe membayar sewa penuh langsung ke seniman sebelum karya pertama diserahkan. Ongkir dibayar terpisah oleh penanggungnya.'
+const transfer = 'Pemilik tempat membayar sewa penuh langsung ke seniman sebelum karya pertama diserahkan. Ongkir dibayar terpisah oleh penanggungnya.'
 const titles = {
   diajukan:'Tawaran dikirim',revisi:'Tawaran baru',diterima:'Disepakati',ditolak:'Ditolak',dibatalkan:'Dibatalkan',
-  lokasi:'Titik serah kafe',tujuan:'Titik pengembalian',bayar:'Pembayaran dilaporkan',lunas:'Dana diterima',
-  kirim:'Karya diserahkan',terima:'Karya diterima kafe',pasang:'Terpasang',kembali:'Dikirim kembali',pulang:'Diterima seniman',
+  lokasi:'Titik serah di lokasi',tujuan:'Titik pengembalian',bayar:'Pembayaran dilaporkan',lunas:'Dana diterima',
+  kirim:'Karya diserahkan',terima:'Karya diterima pemilik tempat',pasang:'Terpasang',kembali:'Dikirim kembali',pulang:'Diterima seniman',
   kendala:'Kendala dilaporkan',pulih:'Kendala selesai',mintabatal:'Pembatalan diajukan',setujubatal:'Pembatalan disetujui',lanjut:'Sewa dilanjutkan'
 }
 
@@ -24,7 +24,7 @@ export function totals(rate,months,shipping,cycles,payer) {
 
 // Export all-day periods. Calendar end dates are exclusive.
 export function rentalCalendar(p){
-  const clean=value=>String(value).replace(/\\/g,'\\\\').replace(/\r\n?|\n/g,'\\n').replace(/[,;]/g,'\\export function rentals(')
+  const clean=value=>String(value).replace(/\\/g,'\\\\').replace(/\r\n?|\n/g,'\\n').replace(/[,;]/g,c=>'\\'+c)
   const date=s=>s.replaceAll('-','')
   const stamp=new Date().toISOString().slice(0,19).replace(/[-:]/g,'')+'Z'
   const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Musea//Sewa Karya//ID','CALSCALE:GREGORIAN']
@@ -80,7 +80,7 @@ export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,
     return rows([
       ['Sewa · '+t.months+' × '+amount(t.rate),amount(rent)],
       ['Ongkir PP · '+n+' karya, dibayar '+role(t.payer).toLowerCase(),amount(transport)],
-      ['Total biaya kafe',amount(pay)],
+      ['Total biaya penyewa',amount(pay)],
       ['Seniman setelah ongkir',amount(earn)]
     ])
   }
@@ -103,16 +103,16 @@ export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,
       <label id="rotation">Pilihan karya${select('rotate',[[0,'Karya yang sama sampai selesai'],[1,'Ganti karya tiap bulan']],t?.slots.length>1?1:0,'Rotasi karya')}</label>
       <div id="schedule"></div></section>
       <section><h3>Biaya dan pengiriman</h3>
-      <small>Tarif seniman ${amount(a.rent)}/bulan. Anggaran kafe ${amount(r.rent)}/bulan. Tarif bulanan tetap sama saat lukisan diganti.</small>
-      <div class="fields">${number('Sewa per bulan (Rp)','rate',rate,999999999,1)}${number('Komisi kafe jika terjual (%)','commission',t?.commission??r.commission,100)}</div>
+      <small>Tarif seniman ${amount(a.rent)}/bulan. Anggaran tempat ${amount(r.rent)}/bulan. Tarif bulanan tetap sama saat lukisan diganti.</small>
+      <div class="fields">${number('Sewa per bulan (Rp)','rate',rate,999999999,1)}${number('Komisi tempat jika terjual (%)','commission',t?.commission??r.commission,100)}</div>
       <label>Pengiriman pulang-pergi${select('delivery',methods,t?.delivery||'antar','Pengiriman')}</label>
       <div class="fields">${number('Ongkir PP per karya (Rp)','shipping',t?.shipping??0,99999999)}
       <label>Penanggung ongkir${select('payer',roles,t?.payer||'kafe','Penanggung ongkir')}</label></div>
       <label>Penanggung pemasangan dan pelepasan${select('installer',roles,t?.installer||'kafe','Pemasangan')}</label>
       <div id="calculation" class="summary" aria-live="polite"></div>
-      <small>${transfer} Isi 0 jika pengiriman tidak memerlukan biaya. Komisi hanya berlaku jika karya terjual melalui kafe.</small></section>
+      <small>${transfer} Isi 0 jika pengiriman tidak memerlukan biaya. Komisi hanya berlaku jika karya terjual melalui tempat tersebut.</small></section>
       <section><h3>Ketentuan</h3>
-      <label>Perawatan dan kerusakan<textarea name="care" required maxlength="500">${esc(t?.care||'Kafe menjaga karya tetap kering dan aman selama dipajang. Kedua pihak mencatat kondisi saat serah terima. Bila ada kerusakan, hentikan proses dan sepakati biaya perbaikan sebelum melanjutkan.')}</textarea></label>
+      <label>Perawatan dan kerusakan<textarea name="care" required maxlength="500">${esc(t?.care||'Pemilik tempat menjaga karya tetap kering dan aman selama dipajang. Kedua pihak mencatat kondisi saat serah terima. Bila ada kerusakan, hentikan proses dan sepakati biaya perbaikan sebelum melanjutkan.')}</textarea></label>
       <label>Catatan tambahan (opsional)<textarea name="note" maxlength="500" placeholder="Contoh, pemasangan sebelum pukul 09.00.">${esc(t?.note)}</textarea></label>
       <small>Jika penjualan disepakati, penyerahan kepada pembeli menunggu masa sewa berakhir. Pembatalan sebelum pembayaran perlu persetujuan keduanya. Setelah pembayaran, gunakan Lapor kendala untuk berkoordinasi.</small>
       ${check('Saya menyetujui rincian yang saya kirim. Mitra masih bisa menawar atau menolak.')}</section>
@@ -164,7 +164,7 @@ export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,
     return `<div class="termsBlock"><h3>${t.slots.length>1?'Jadwal rotasi':'Periode sewa'}</h3>
       ${t.slots.map(s=>`<div class="cycle">${img(s)}<div><small>${range(s.from,s.to)}</small><strong>${esc(s.title)}</strong><small>${s.size}${s.price?' · Harga jual '+amount(s.price)+' · Komisi '+amount(Math.round(s.price*t.commission/100)):''}</small></div></div>`).join('')}
       <h3>Rincian biaya</h3>${expenses(t)}
-      <p class="hint">${transfer} Komisi kafe ${t.commission}% hanya jika terjual melalui tempat tersebut. Karya diserahkan ke pembeli setelah sewa berakhir.</p>
+      <p class="hint">${transfer} Komisi tempat ${t.commission}% hanya jika terjual melalui tempat tersebut. Karya diserahkan ke pembeli setelah sewa berakhir.</p>
       <h3>Serah terima</h3>
       ${rows([['Lokasi',t.wall+' · '+t.city],['Pengiriman',methods.find(x=>x[0]===t.delivery)?.[1]],['Pasang dan lepas',role(t.installer)]])}
       <p>${esc(t.care)}</p>${t.note?`<p><b>Catatan</b><br>${esc(t.note)}</p>`:''}
@@ -178,8 +178,8 @@ export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,
     if(p.cancel_by)return [p.cancel_by===byCafe?byArt:byCafe,'Tinjau pembatalan','Periksa alasan mitra di riwayat.','batal']
     const handover=t.delivery==='kurir'?'Catat jam penyerahan dan kondisi kemasan. Isikan nama kurir serta nomor resi di kolom berikutnya.':'Jam serah terima, nama penerima dan kondisi karya.'
     return ({
-      lokasi:[byCafe,'Isi titik serah kafe','Alamat kafe, jam penerimaan dan siapa yang menerima.'],
-      tujuan:[byArt,'Isi titik pengembalian','Lokasi pengembalian dan waktu penjemputan. Sampaikan rekening pembayaran secara pribadi ke kafe.'],
+      lokasi:[byCafe,'Isi titik serah di lokasi','Alamat tempat, jam penerimaan dan siapa yang menerima.'],
+      tujuan:[byArt,'Isi titik pengembalian','Lokasi pengembalian dan waktu penjemputan. Sampaikan rekening pembayaran secara pribadi ke pemilik tempat.'],
       bayar:[byCafe,'Catat pembayaran','Lakukan pembayaran '+amount(t.rent)+' langsung ke seniman. Catat tanggal, nominal dan referensi singkat.'],
       lunas:[byArt,'Konfirmasi dana diterima','Cek dana masuk '+amount(t.rent)+' di rekeningmu. Catat tanggal dan nominal yang benar-benar diterima.'],
       kirim:[byArt,'Catat penyerahan karya',handover],
@@ -226,7 +226,7 @@ export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,
       ['Sewa per bulan',amount(t.rate)],['Ongkir per karya',amount(t.shipping)],['Ongkir dibayar',role(t.payer)],
       ['Metode kirim',methods.find(x=>x[0]===t.delivery)?.[1]],['Pemasangan',role(t.installer)],
       ['Komisi',t.commission+'%'],['Perawatan',t.care],['Catatan',t.note||'Tanpa catatan'],
-      ['Total kafe',amount(t.rent+(t.payer==='kafe'?t.transport:0))],
+      ['Total penyewa',amount(t.rent+(t.payer==='kafe'?t.transport:0))],
       ['Seniman setelah ongkir',amount(t.rent-(t.payer==='seniman'?t.transport:0))]
     ]
     const before=fields(old)

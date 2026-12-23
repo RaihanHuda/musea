@@ -1,22 +1,30 @@
-# Musea — Sewa dan Rotasi Karya Seni di Kafe
+# Musea — Sewa dan Rotasi Karya Seni di Ruang Publik
 
 ## Versi untuk disampaikan ke dosen
 
-“Seniman perlu ruang untuk memamerkan karya dan tetap mendapat penghasilan walaupun lukisan belum laku. Kafe ingin memperbarui interior, tetapi membeli lukisan baru setiap bulan bisa memberatkan. Lewat Musea, kafe dapat menyewa satu lukisan atau mengganti lukisan setiap bulan. Keduanya menyepakati harga, pengiriman, dan tanggung jawab sebelum karya berpindah tangan. Pengunjung cukup memindai QR di dekat lukisan untuk mengenal seniman dan menghubunginya.”
+“Seniman perlu ruang untuk memamerkan karya dan tetap mendapat penghasilan walaupun lukisan belum laku. Pengelola hotel, kafe, dan restoran ingin memperbarui interior, tetapi membeli lukisan baru setiap bulan bisa memberatkan. Lewat Musea, pengelola dapat menyewa satu lukisan atau mengganti lukisan setiap bulan. Keduanya menyepakati harga, pengiriman, dan tanggung jawab sebelum karya berpindah tangan. Pengunjung cukup memindai QR di dekat lukisan untuk mengenal seniman dan menghubunginya.”
 
-Ini hipotesis masalah untuk diuji dengan seniman dan pemilik kafe. Harga, lokasi, nama dan kegiatan di demo adalah contoh. Belum ada mitra nyata yang dinyatakan bergabung.
+Ini hipotesis masalah untuk diuji dengan seniman dan pemilik tempat. Harga, lokasi, nama dan kegiatan di demo adalah contoh. Belum ada mitra nyata yang dinyatakan bergabung.
 
 ## Apa yang disediakan masing-masing pengguna?
 
 | Pengguna | Perlu akun? | Data dan tindakan |
 | --- | --- | --- |
-| Seniman | Ya untuk mengelola karya | Mengunggah foto, judul, medium, ukuran termasuk bingkai, kota, tag, cerita, masa tersedia, tarif bulanan dan harga jual. Bisa mengirim penawaran atau menanggapi undangan kafe. |
-| Kafe dan restoran | Ya untuk mengelola ruang | Mengunggah foto dinding dari depan, menandai bidang pajang dan mencatat ukuran, kota, tag yang dicari, periode tersedia, anggaran sewa, aturan pemasangan dan komisi penjualan jika ada. Satu unggahan mewakili satu posisi pajang. |
+| Seniman | Ya untuk mengelola karya | Mengunggah foto, judul, medium, ukuran termasuk bingkai, kota, tag, cerita, masa tersedia, tarif bulanan dan harga jual. Bisa mengirim penawaran atau menanggapi undangan pemilik tempat. |
+| Pemilik tempat | Ya untuk mengelola ruang | Mengunggah foto dinding dari depan, menandai bidang pajang dan mencatat ukuran, kota, tag yang dicari, periode tersedia, anggaran sewa, aturan pemasangan dan komisi penjualan jika ada. Satu unggahan mewakili satu posisi pajang. |
 | Pengunjung | Tidak | Membuka katalog, mencoba pratinjau, memindai QR, melihat profil dan memakai kontak publik yang diberikan seniman. |
 
 Pengunjung yang menyukai sebuah lukisan bisa menyimpannya di browser. Untuk akun terdaftar, simpanan tersimpan di basis data. Profil dapat memakai email publik atau WhatsApp yang dipilih sendiri.
 
-## Contoh penawaran yang dapat dicoba
+## Contoh untuk demonstrasi di kelas
+
+1. Buka [Ruang Pamer](https://musea-ecru.vercel.app/#/ruang) lalu pilih **Hotel**. Hotel Niskala menawarkan dinding lobi 230 × 128 cm di Denpasar. Hotel Tanjung menawarkan ruang tunggu 210 × 105 cm di Surabaya.
+2. Buka [Hotel Niskala](https://musea-ecru.vercel.app/#/ruang/20001), lalu pilih [Menjelang Pulang](https://musea-ecru.vercel.app/#/karya/7). Riwayat karya memperlihatkan Hotel Niskala pada Juli, Kopi Sela pada September, dan Meja Merah pada November 2026. Ketiga pameran ini contoh fiktif.
+3. Pameran sungguhan baru masuk riwayat setelah pemasangan dikonfirmasi. Saat pemilik tempat mencatat pengembalian, periode pajang ditutup. Setiap karya rotasi memperoleh riwayat tersendiri. Pengunjung dapat melihat tanggal dan lokasi umum. Hanya kedua mitra yang bisa membaca alamat, nominal kesepakatan dan bukti pengiriman.
+
+Satu hotel dapat mendaftarkan lobi dan ruang makan secara terpisah. Masing-masing punya foto, ukuran, anggaran dan jadwal sendiri. Dua dinding yang berbeda dapat dipakai pada waktu bersamaan selama karya yang dipilih juga berbeda.
+
+## Contoh penawaran yang dapat dicoba di [mode demo](https://musea-ecru.vercel.app/?demo=1)
 
 Kopi Sela punya bidang berukuran 200 × 115 cm. Kafe memilih *Menjelang Pulang* berukuran 150 × 80 cm untuk bulan pertama, lalu *Pasang Sore* berukuran 105 × 105 cm untuk bulan kedua. Keduanya milik Nala Pratiwi.
 
@@ -29,7 +37,7 @@ Saat menghitung manfaat, sewa memberi pendapatan kepada seniman meski tidak ada 
 
 ## Bagaimana mencapai kesepakatan?
 
-- Seniman membuka ruang dan memilih **Ajukan Karya**. Kafe dapat membuka karya dan memilih **Undang Seniman**. Penerima bisa menyetujui, menolak, atau menawar ulang.
+- Seniman membuka ruang dan memilih **Ajukan Karya**. Pemilik tempat dapat membuka karya dan memilih **Undang Seniman**. Penerima bisa menyetujui, menolak, atau menawar ulang.
 - Formulir mengatur mulai sewa, durasi 1–12 bulan, satu karya tetap atau karya berbeda per bulan dari seniman yang sama, sewa per bulan, komisi, cara pengiriman, ongkir pulang-pergi per karya, penanggung ongkir, petugas pemasangan, perawatan dan catatan.
 - Pengirim mencentang persetujuan atas tawarannya. Saat penerima menawar ulang, giliran persetujuan berpindah. Hanya versi terbaru yang dapat diterima. Sistem memeriksa tanggal serta ukuran setiap karya sebelum menyimpan.
 - Setelah disetujui, jadwal dinding dan karya di setiap periode terkunci. Penawaran menunggu yang bentrok dibatalkan. Data utama karya dan ruang tidak bisa diedit selama ada tawaran menunggu atau sewa aktif.
@@ -39,13 +47,13 @@ Saat menghitung manfaat, sewa memberi pendapatan kepada seniman meski tidak ada 
 
 | Urutan | Penanggung jawab | Yang dicatat |
 | --- | --- | --- |
-| Titik serah | Kafe | Lokasi, jam operasional, penerima di kafe |
+| Titik serah | Pemilik tempat | Lokasi, jam operasional dan penerima di lokasi |
 | Titik kembali | Seniman | Lokasi pengembalian, waktu penjemputan dan koordinasi |
-| Sewa | Kafe lalu seniman | Kafe melaporkan pembayaran langsung, kemudian seniman memeriksa dana dan mengonfirmasi penerimaannya |
-| Pengiriman | Seniman | Serah langsung, pengambilan oleh kafe atau kurir. Jika memakai kurir, tersedia kolom nama kurir dan nomor resi. Foto kondisi bersifat opsional. |
-| Penerimaan | Kafe | Hasil pemeriksaan bingkai dan permukaan, catatan dan foto bila perlu |
+| Sewa | Pemilik tempat lalu seniman | Pemilik tempat melaporkan pembayaran langsung, kemudian seniman memeriksa dana dan mengonfirmasi penerimaannya |
+| Pengiriman | Seniman | Serah langsung, pengambilan oleh pemilik tempat atau kurir. Jika memakai kurir, tersedia kolom nama kurir dan nomor resi. Foto kondisi bersifat opsional. |
+| Penerimaan | Pemilik tempat | Hasil pemeriksaan bingkai dan permukaan, catatan dan foto bila perlu |
 | Pemasangan | Sesuai kesepakatan | Konfirmasi lokasi, waktu dan kondisi pemasangan. QR dapat dicetak dan dipasang di samping lukisan. |
-| Pengembalian | Kafe lalu seniman | Kafe mencatat pengembalian. Seniman memeriksa kondisi lalu mengonfirmasi bahwa karya sudah kembali. |
+| Pengembalian | Pemilik tempat lalu seniman | Pemilik tempat mencatat pengembalian. Seniman memeriksa kondisi lalu mengonfirmasi bahwa karya sudah kembali. |
 | Rotasi | Kedua pihak | Setelah karya pertama kembali, proses serah terima berulang untuk karya berikutnya. Sewa selesai saat seniman mengonfirmasi penerimaan karya terakhir. |
 
 Bila ada masalah, tombol **Lapor kendala** menjeda proses. Mitra membahas tindakan yang perlu dilakukan dan pelapor mencatat hasilnya. Tanggal yang sudah lewat tidak otomatis membuktikan karya telah dikembalikan.
@@ -54,22 +62,22 @@ Bila ada masalah, tombol **Lapor kendala** menjeda proses. Mitra membahas tindak
 
 Pencarian `blue abstract` menemukan karya dengan kata atau tag yang sesuai, termasuk padanan `biru abstrak`. Hasil pencarian bisa berisi lukisan yang terlalu besar untuk dinding tertentu.
 
-Match dimulai dari satu dinding atau satu karya. Sistem menyaring ukuran, status dan jadwal minimal satu bulan, kemudian memberi maksimal 80 poin berdasarkan bagian tag permintaan kafe yang terpenuhi. Kota yang sama menambah 20 poin. Jika tiga dari empat tag sesuai dan kedua pihak satu kota, skor menjadi 80 dari 100. Skor membantu mengurutkan pilihan. Harga dan kecocokan artistik tetap menjadi keputusan mitra. Tidak perlu melatih model machine learning.
+Match dimulai dari satu dinding atau satu karya. Sistem menyaring ukuran, status dan jadwal minimal satu bulan, kemudian memberi maksimal 80 poin berdasarkan bagian tag permintaan pemilik tempat yang terpenuhi. Kota yang sama menambah 20 poin. Jika tiga dari empat tag sesuai dan kedua pihak satu kota, skor menjadi 80 dari 100. Skor membantu mengurutkan pilihan. Harga dan kecocokan artistik tetap menjadi keputusan mitra. Tidak perlu melatih model machine learning.
 
 **Coba di Dinding** menempelkan foto karya pada foto dinding dalam skala relatif sesuai ukuran dan area yang ditandai pemilik. Pengguna dapat menggeser karya, melihat sisa jarak di sisi kanan dan kiri, lalu membandingkan dengan dinding kosong. Simulasi 2D ini bergantung pada akurasi pengukuran.
 
 ## Mengapa web tanpa keranjang?
 
-Sebelum menyewa, kedua pihak perlu memeriksa ukuran, waktu, ongkir, dan siapa yang bertanggung jawab. Tombol utama membuka penawaran. Pengunjung kafe dapat membuka halaman karya dari kamera ponsel tanpa mengunduh aplikasi, lalu menghubungi seniman. Ketika pemasangan telah dikonfirmasi, halaman karya juga dapat menampilkan nama kafe tempat karya dipajang.
+Sebelum menyewa, kedua pihak perlu memeriksa ukuran, waktu, ongkir, dan siapa yang bertanggung jawab. Tombol utama membuka penawaran. Pengunjung dapat membuka halaman karya dari kamera ponsel tanpa mengunduh aplikasi, lalu menghubungi seniman. Ketika pemasangan telah dikonfirmasi, halaman karya juga dapat menampilkan nama lokasi pameran.
 
 ## Kebutuhan teknis dan batasan
 
 - **Frontend** memakai HTML, CSS, dan JavaScript. Layout menyesuaikan laptop dan HP. Pratinjau memakai ukuran foto, bidang yang ditentukan kafe, serta gerakan seret atau tombol panah.
-- **Backend** memakai PHP. Browser memanggil API internal melalui Fetch. Contohnya `GET api.php?do=data` untuk katalog dan `POST api.php?do=propose` untuk tawaran. `counter`, `respond` dan `progress` menangani revisi, keputusan, dan serah terima.
-- **Database SQLite** menyimpan pengguna, karya dan ruang, favorit, penawaran, jadwal tiap karya dan riwayat aktivitas. PHP menyimpan foto di luar folder web. Bukti serah terima hanya dapat diambil oleh akun yang terlibat.
-- **Login** memakai email, kata sandi dan sesi PHP. Pengunjung tidak perlu login untuk membuka halaman QR, pencarian atau profil publik.
-- **QR** dibuat di browser menggunakan pustaka lokal. Untuk dipindai dari HP di luar laptop, situs perlu alamat yang bisa dibuka oleh HP tersebut.
-- **Integrasi eksternal** belum diperlukan. WhatsApp dan email menggunakan tautan. Ongkir dimasukkan sesuai hasil koordinasi dan resi dicatat manual. Belum ada pelacakan kurir, pemeriksaan mutasi bank, pembayaran otomatis atau tanda tangan elektronik tersertifikasi.
+- **Backend** situs utama memakai Node.js di Vercel. Browser mengirim permintaan ke API internal. Misalnya `GET /api/musea?op=data` untuk katalog dan `POST /api/musea?op=propose` untuk mengajukan sewa.
+- **Supabase PostgreSQL** menyimpan profil, karya, ruang, favorit, kesepakatan dan riwayat pajang. Supabase Storage menyimpan unggahan. Bukti kondisi karya hanya dapat diakses oleh mitra terkait. Versi PHP dan SQLite masih dapat dijalankan secara lokal.
+- **Supabase Auth** mengelola login dengan nama pengguna dan kata sandi. Pilih peran seniman atau pemilik tempat saat mendaftar. Pengunjung bisa mencari, membuka QR dan melihat riwayat tanpa akun. Pemulihan kata sandi lewat email belum tersedia.
+- **QR** dibuat di browser. Pengunjung memindai kode untuk membuka halaman karya atau profil di situs Musea.
+- **Pembayaran dan pengiriman** dilakukan langsung oleh mitra. WhatsApp dan email memakai tautan. Ongkir dan resi diisi manual. Musea belum memeriksa mutasi bank atau melacak kurir secara otomatis.
 
 ## Pertanyaan untuk validasi lapangan
 

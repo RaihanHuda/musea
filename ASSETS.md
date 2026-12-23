@@ -9,10 +9,12 @@ Seluruh profil, data sewa, lukisan dan interior dalam contoh adalah ilustrasi fi
 | `public/assets/seni7.webp` | Lukisan yang dipotong dari visual utama |
 | `public/assets/seni8.webp` hingga `seni16.webp` | Sembilan panel tambahan untuk katalog dan rotasi bulanan |
 | `public/assets/ruang1.webp` hingga `ruang4.webp` | Empat ruang dari lembar interior |
+| `public/assets/ruang5.webp` hingga `ruang12.webp` | Delapan interior tambahan untuk dua hotel, restoran, ruang kerja bersama, ruang baca, kedai teh, toko roti dan kafe |
 | `public/logo.svg` | Lambang Musea dalam format SVG |
 
 ## Komponen pihak ketiga
 
+- `cloud/supabase-ca.crt` adalah [sertifikat CA publik Supabase](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt) untuk verifikasi koneksi TLS PostgreSQL.
 - DM Sans dan Instrument Serif menggunakan SIL Open Font License. Salinan lisensi ada di [DM-LICENSE.txt](public/vendor/DM-LICENSE.txt) dan [Serif-LICENSE.txt](public/vendor/Serif-LICENSE.txt).
 - Ikon antarmuka memakai [Lucide](https://lucide.dev/). Lihat [lisensi ikon](public/vendor/Lucide-LICENSE.txt).
 - Pembuatan QR memakai [QR Code Generator](https://github.com/kazuhikoarase/qrcode-generator) oleh Kazuhiko Arase. Lihat [lisensi QR](public/vendor/QR-LICENSE.txt).

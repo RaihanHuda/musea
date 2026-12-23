@@ -2,7 +2,7 @@ function auth(type,action=null){
   afterAuth=action
   if(type==='register'){
     modal('Buat profil demo',`<form data-form="register" class="stack">
-      <div class="segments"><label><input type="radio" name="role" value="seniman" checked>Seniman</label><label><input type="radio" name="role" value="kafe">Pemilik kafe</label></div>
+      <div class="segments"><label><input type="radio" name="role" value="seniman" checked>Seniman</label><label><input type="radio" name="role" value="kafe">Pemilik tempat</label></div>
       <label>Nama contoh<input name="name" required maxlength="70" placeholder="Misalnya Studio Pagi" autocomplete="off"></label>
       <label>Kota<input name="city" required maxlength="60" placeholder="Bandung" autocomplete="off"></label>
       <small>Profil ini hanya tersedia di browser yang kamu pakai sekarang.</small>
@@ -16,7 +16,7 @@ function auth(type,action=null){
     <p>Pilih peran untuk mencoba sewa. Kamu bisa berpindah peran setelah mengirim penawaran.</p>
     <div class="fields">
       <div class="stack">${btn('demo','Seniman','btn line',1)}<small>${esc(profile(1).name)}</small></div>
-      <div class="stack">${btn('demo','Pemilik kafe','btn dark',5)}<small>${esc(profile(5).name)}</small></div>
+      <div class="stack">${btn('demo','Pemilik tempat','btn dark',5)}<small>${esc(profile(5).name)}</small></div>
     </div>
     <details><summary>Pilih profil lain</summary><div class="stack" style="margin-top:15px">
       ${rest.map(p=>btn('demo',esc(p.name)+' · '+roleLabel(p.role),'btn line small',p.id)).join('')}

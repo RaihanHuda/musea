@@ -1,0 +1,12 @@
+{
+  "name": "musea",
+  "private": true,
+  "type": "module",
+  "engines": {"node":"24.x"},
+  "scripts": {
+    "build":"node cloud/build.mjs",
+    "test":"node tests/match.mjs && node tests/demo.mjs && node tests/cloud.mjs"
+  },
+  "dependencies": {"pg":"8.23.1","sharp":"0.35.6"},
+  "devDependencies": {"@electric-sql/pglite":"0.6.3"}
+}
