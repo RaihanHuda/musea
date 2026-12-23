@@ -3,6 +3,7 @@ declare(strict_types=1);
 require __DIR__.'/../app/core.php';
 require __DIR__.'/../app/seed.php';
 require __DIR__.'/../app/rentals.php';
+require __DIR__.'/../app/trade.php';
 $dir=getenv('MUSEA_DATA')?:dirname(__DIR__).'/data';
 $op=$_GET['do']??'data';
 $demo=getenv('MUSEA_DEMO')==='1' && in_array($_SERVER['REMOTE_ADDR'],['127.0.0.1','::1'],true);
@@ -31,8 +32,9 @@ try {
         PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC
     ]);
     $db->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
-    if($db->query("PRAGMA user_version")->fetchColumn()<5){
-        $db->exec('BEGIN IMMEDIATE');
+    if($db->query("PRAGMA user_version")->fetchColumn()<6){
+        $db->exec('PRAGMA foreign_keys=OFF; BEGIN IMMEDIATE');
+        $transaction=true;
         if(!$db->query('PRAGMA user_version')->fetchColumn()){
             $db->exec(file_get_contents(__DIR__.'/../app/schema.sql'));
             if($demo)seed($db);
@@ -54,7 +56,9 @@ try {
             seedVenues($db);
             $db->exec("PRAGMA user_version=5");
         }
-        $db->exec('COMMIT');
+        if ($db->query("PRAGMA user_version")->fetchColumn()<6) installTrades($db,$demo);
+        $db->exec('COMMIT; PRAGMA foreign_keys=ON');
+        $transaction=false;
     }
     $uid=$_SESSION['uid']??0;
     $person=$uid?account($uid):null;
@@ -79,6 +83,8 @@ try {
     if(!hash_equals($_SESSION['token'],$_SERVER['HTTP_X_CSRF']??''))fail('Sesi berubah. Muat ulang halaman.',403);
     if(!$person && !in_array($op,['login','register','demo'],true))fail('Masuk lagi untuk melanjutkan.',401);
     $db->exec('BEGIN IMMEDIATE');$transaction=true;
+    if (($person['role']??'')==='pembeli' && in_array($op,['listing','status','propose','counter','progress','respond'],true))
+        fail('Perlu akun seniman atau pemilik tempat.',403);
     $result=[];
     switch($op){
       case 'register':
@@ -94,26 +100,28 @@ try {
         }else{
             if($user)fail('Email sudah terdaftar. Silakan masuk.',409);
             $role=field('role',16);
-            if(!in_array($role,['seniman','kafe'],true))fail('Pilih peran.');
+            if(!in_array($role,['seniman','kafe','pembeli'],true))fail('Pilih peran.');
             query('INSERT INTO users(name,email,password_hash,role,city,contact) VALUES(?,?,?,?,?,?)',
                 [field('name',70),$email,password_hash($pass,PASSWORD_DEFAULT),$role,field('city',60),contact()]);
             signIn((int)$db->lastInsertId());
         }
         break;
       case 'demo':
-        if(!$demo) fail('Mode contoh hanya tersedia di laptop.',403);
+        if(!$demo) fail('Mode demo hanya tersedia di laptop.',403);
         $id=number('id');
-        if(!row('SELECT id FROM users WHERE id=? AND demo=1',[$id]))fail('Akun contoh tidak ada.');
+        if(!row('SELECT id FROM users WHERE id=? AND demo=1',[$id]))fail('Akun demo tidak ada.');
         signIn($id);break;
       case 'logout':signIn(0);break;
       case 'profile':
         query('UPDATE users SET name=?,city=?,bio=?,contact=? WHERE id=?',[field('name',70),field('city',60),field('bio',600,false),contact(),$uid]);break;
+      case 'trade':$result=trade($uid);break;
       case 'listing':
         $result['id']=saveListing($uid,$person['role']);break;
       case 'status':
         $id=number('id');$status=field('status');
         $old=row('SELECT * FROM listings WHERE owner=? AND id=?',[$uid,$id]);
         if(!$old || !in_array($status,['terjual','arsip','tersedia'],true) || ($status==='terjual'&&$old['kind']!=='karya'))fail('Permintaan tidak sesuai.',403);
+        if(reserved($id))fail('Selesaikan pesanan sebelum mengubah status.',409);
         if(listingInUse($id))fail('Pastikan semua karya sudah dikembalikan sebelum mengubah status.',409);
         if($status!=='tersedia'){
             $waiting=query("SELECT DISTINCT p.id FROM proposals p JOIN rental_slots s ON p.id=s.proposal

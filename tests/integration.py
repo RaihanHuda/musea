@@ -50,7 +50,7 @@ class Client:
 def test():
     cafe, artist, other = Client('cafe'), Client('artist'), Client('other')
     public = other.data()
-    assert len(public["items"]) == 28 and len(public["exhibitions"]) == 20 and not public['me']
+    assert len(public["items"]) == 28 and len(public["exhibitions"]) == 21 and not public['me']
     assert all('email' not in u and 'password_hash' not in u for u in public['people'])
     other.token = 'invalid'
     other.post('demo', 403, id=1)
@@ -130,6 +130,31 @@ def test():
     venue=dict(listing,title='Ruang kafe uji',category='Kafe',w=250,h=100,area='[0.5,0.4,0.6]',commission=8)
     wall_id = cafe.post('listing',file='public/assets/ruang1.webp',**venue)['id']
     assert any(o['id']==wall_id and o['kind']=='ruang' and o['area'][2]==0.6 for o in other.data()['items'])
+    buyer, guest = Client('buyer'), Client('guest')
+    buyer.post('register',**dict(account,role='pembeli',email='buyer@example.invalid'))
+    bid = buyer.data()['me']['id']
+    buyer.post('listing',403,**listing)
+    buyer.post('propose',403,**terms)
+    def order(client, action, revision, expected=200, **more):
+        client.post('trade', expected, art=1, buyer=bid, action=action, revision=revision, **more)
+    order(guest,'pesan',0,401,text='Halo')
+    order(buyer,'pesan',0,text='PRIVATE CHAT')
+    order(cafe,'pesan',0,403,text='salah akun')
+    assert not cafe.data()['threads'] and not guest.data()['threads']
+    assert artist.data()['threads'][0]['events'][0]['text']=='PRIVATE CHAT'
+    for i, mode in enumerate(['custom','asli']):
+        n = i*5
+        order(buyer,'minta',n,mode=mode,method='kirim',text='Biru')
+        order(artist,'tawar',n+1,amount=550000,text='Termasuk ongkir')
+        order(buyer,'setuju',n+1,409,consent=1)
+        order(buyer,'setuju',n+2,consent=1)
+        if i:
+            artist.post('status',409,id=1,status='arsip')
+            cafe.post('propose',409,**terms)
+        order(artist,'serah',n+3,consent=1,text='Tanda terima')
+        order(buyer,'terima',n+4,consent=1)
+        assert next(o for o in guest.data()['items'] if o['id']==1)['status']==('terjual' if i else 'tersedia')
+    print('OK - buyer registration, role checks, private chat, versioned custom and original sales')
     print('OK - session, registration, bookmarks, upload, wall calibration, proof privacy, archive, access control')
 
 

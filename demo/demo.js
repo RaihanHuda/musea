@@ -10,14 +10,18 @@ const check = (condition,message='Tindakan ini tidak tersedia untuk akunmu.') =>
 const now = () => new Date().toISOString().slice(0,19).replace('T',' ')
 const fresh = async () => {
   const r=await fetch('./fixtures.json')
-  check(r.ok,'Data contoh belum bisa dimuat. Periksa koneksi lalu coba lagi.')
+  check(r.ok,'Katalog belum bisa dimuat. Periksa koneksi lalu coba lagi.')
   return r.json()
 }
 let initial
 let memory
 let connection
 async function openCatalog() {
-  if (!initial) initial=fresh()
+  if (!initial) initial=fresh().then(seed=>{
+    // Local-only identity. Do not publish a pretend buyer in the online catalogue.
+    seed.people.push({id:90001,name:'Alya Putri',city:'Bandung',role:'pembeli',demo:1,builtin:true,contact:'',bio:''})
+    return seed
+  })
   if (!connection) connection=new Promise((resolve,reject)=>{
     const req=indexedDB.open('musea-classroom',1)
     req.onupgradeneeded=()=>req.result.createObjectStore('sessions')
@@ -65,7 +69,7 @@ function validate(t,room,state) {
   for(const s of t.slots){
     const a=state.items.find(o=>o.id===s.id)
     const m=pair(a,room,{today:today(),bookings})
-    check(a.status==='tersedia'&&room.status==='tersedia'&&m.fits&&m.free.some(([from,to])=>from<=s.from&&to>=s.to),'Ukuran atau periode sewa tidak sesuai.')
+    check(!reserved(state,a.id)&&a.status==='tersedia'&&room.status==='tersedia'&&m.fits&&m.free.some(([from,to])=>from<=s.from&&to>=s.to),'Ukuran atau periode sewa tidak sesuai.')
   }
 }
 function advance(p,f,uid) {
@@ -99,7 +103,8 @@ export function mergeGallery(state,seed){
     if(existing)existing.builtin=true
     else state.people.push(structuredClone(p))
   }
-  if(!state.exhibitions)state.exhibitions=structuredClone(seed.exhibitions)
+  state.exhibitions??=[]
+  for(const h of seed.exhibitions)if(!state.exhibitions.some(t=>t.sample&&t.art===h.art&&t.room===h.room&&t.installed===h.installed))state.exhibitions.push(structuredClone(h))
   const existing=new Map(state.items.map(o=>[o.id,o]))
   const additions=[]
   for(const sample of seed.items){
@@ -114,6 +119,70 @@ export function mergeGallery(state,seed){
   }
   state.items.unshift(...additions)
 }
+// One thread per artwork and buyer. A quote cannot reserve an original until both sides agree.
+function reserved(state,id){
+  return state.holds?.includes(id)||state.threads?.some(t=>t.art===id&&t.mode==='asli'&&['disepakati','diserahkan'].includes(t.phase))
+}
+function trade(state,user,f){
+  const uid=user.id,art=state.items.find(x=>x.id===+f.art),buyer=+f.buyer
+  const seller=art?.owner
+  check(art?.kind==='karya'&&seller!==buyer&&[seller,buyer].includes(uid),'Percakapan tidak tersedia.')
+  const selling=uid===seller,action=f.action
+  state.threads??=[]
+  let thread=state.threads.find(t=>t.art===art.id&&t.buyer===buyer)
+  const text=(f.text||'').trim()
+  check(text.length<=1200,'Pesan maksimal 1.200 karakter.')
+  if(!thread){
+    check(!selling&&art.status!=='arsip'&&['pesan','minta'].includes(action))
+    thread={art:art.id,buyer,seller,title:art.title,buyerName:user.name,sellerName:art.name,
+      phase:'chat',revision:0,events:[]}
+    state.threads.push(thread)
+  }
+  const t=thread,phase=t.phase
+  check(t.seller===seller)
+  if(action!=='pesan')check(t.revision===+f.revision,'Pesanan sudah berubah. Muat ulang percakapan.')
+  let summary={}
+  if(action==='pesan'){
+    check(text,'Tulis pesan terlebih dahulu.')
+  }else if(action==='minta'){
+    check(!selling&&['chat','batal','ditolak','selesai'].includes(phase),'Selesaikan permintaan sebelumnya dulu.')
+    check(art.status==='tersedia'&&['asli','custom'].includes(f.mode)&&['ambil','kirim'].includes(f.method))
+    check(f.mode==='asli'||text,'Ceritakan perubahan yang kamu inginkan.')
+    check(f.mode!=='asli'||!reserved(state,art.id),'Karya sudah dipesan.')
+    summary={mode:f.mode,method:f.method,price:art.price}
+    Object.assign(t,summary,{brief:text,amount:0,quote:'',phase:'diminta'})
+  }else if(action==='tawar'){
+    check(selling&&['diminta','ditawarkan'].includes(phase)&&art.status==='tersedia')
+    check(Number.isSafeInteger(+f.amount)&&+f.amount>0&&+f.amount<=99999999999&&text,'Isi harga akhir dan rincian penawaran.')
+    summary={amount:+f.amount}
+    Object.assign(t,summary,{quote:text,phase:'ditawarkan'})
+  }else if(action==='setuju'){
+    check(!selling&&phase==='ditawarkan'&&f.consent==='1'&&art.status==='tersedia')
+    if(t.mode==='asli'){
+      check(!reserved(state,art.id),'Karya sudah dipesan pembeli lain.')
+      check(!agenda(state).some(b=>b.art===art.id),'Karya masih terikat sewa. Tunggu sampai pengembalian selesai.')
+    }
+    t.phase='disepakati'
+  }else if(action==='batal'||action==='ditolak'){
+    check(['diminta','ditawarkan','disepakati'].includes(phase)&&text)
+    check(action==='batal'?!selling||phase==='disepakati':selling&&phase!=='disepakati')
+    t.phase=action
+  }else if(action==='serah'){
+    check(selling&&phase==='disepakati'&&text&&f.consent==='1')
+    t.phase='diserahkan'
+  }else if(action==='terima'){
+    check(!selling&&phase==='diserahkan'&&f.consent==='1')
+    if(t.mode==='asli'){
+      art.status='terjual'
+      for(const p of state.requests)if(p.state==='menunggu'&&p.terms.slots.some(s=>s.id===art.id))cancel(p,'Karya sudah terjual.')
+    }
+    t.phase='selesai'
+  }else check(false)
+  if(action!=='pesan')t.revision++
+  t.events.push({by:uid,at:new Date().toISOString(),action,text,...summary})
+  return {art:t.art,buyer}
+}
+
 export function update(state,uid,op,f={}) {
   const {people,items,requests}=state
   const user=people.find(x=>x.id===uid)
@@ -126,7 +195,8 @@ export function update(state,uid,op,f={}) {
     o.available_to=monthDate(d,12)
   }
   for(const p of requests) if(p.state==='menunggu'&&p.date_from<d) cancel(p,'Tanggal mulai terlewat.')
-  if(op==='data') return {me:user||null,people,exhibitions:state.exhibitions||[],items:items.filter(o=>o.status!=='arsip'||o.owner===uid),
+  if(op==='data') return {me:user||null,people,exhibitions:state.exhibitions||[],items:items.filter(o=>o.status!=='arsip'||o.owner===uid).map(o=>reserved(state,o.id)?{...o,status:'dipesan'}:o),
+    threads:(state.threads||[]).filter(t=>uid&&(t.buyer===uid||t.seller===uid)),
     today:d,requests:requests.filter(mine),bookings:agenda(state),saved:state.saved[uid]||[],demo:true}
   if(op==='logout')return {uid:0}
   if(op==='demo') {
@@ -134,12 +204,14 @@ export function update(state,uid,op,f={}) {
     return {uid:id}
   }
   if(op==='register') {
-    check(f.name?.trim()&&f.city?.trim()&&['seniman','kafe'].includes(f.role))
+    check(f.name?.trim()&&f.city?.trim()&&['seniman','kafe','pembeli'].includes(f.role))
     const newId=1+people.reduce((max,x)=>Math.max(max,x.id),0)
     people.push({id:newId,name:f.name.trim(),city:f.city.trim(),role:f.role,contact:'',bio:'',demo:1})
     return {uid:newId}
   }
   check(user,'Pilih peran demo terlebih dahulu.')
+  if(op==='trade')return trade(state,user,f)
+  if(user.role==='pembeli')check(['save','profile'].includes(op),'Akun pembeli hanya dapat membeli dan mengobrol.')
   if(op==='save'){
     const saved=new Set(state.saved[uid]||[])
     if(+f.value)saved.add(id)
@@ -152,6 +224,7 @@ export function update(state,uid,op,f={}) {
   } else if(op==='listing'||op==='status') {
     const old=item(id)
     if(id)check(old?.owner===uid)
+    if(id)check(!reserved(state,id),'Selesaikan pesanan pembeli sebelum mengubah karya.')
     const active=requests.filter(p=>['menunggu','diterima'].includes(p.state)&&(p.room===id||p.terms.slots.some(s=>s.id===id)))
     check(!active.some(p=>p.state==='diterima'||op==='listing'),'Selesaikan pengajuan atau sewa sebelum mengubah data ini.')
     if(op==='status'){

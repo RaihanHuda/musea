@@ -25,7 +25,7 @@ const app=moduleSource('app')
   }
   let afterAuth`)
   .replace(/^  case 'copy':.*$/m,"  case 'copy':qr();break")
-  .replace('Demo · Perubahan hanya tersimpan di browser ini.', 'Demo offline · Gunakan data contoh. Perubahan hanya ada di browser ini.')
+  .replace('Demo · Perubahan hanya tersimpan di browser ini.', 'Demo offline · Gunakan data fiktif. Perubahan hanya ada di browser ini.')
 const storage=`function availableStorage(key){
   try{const s=window[key];s.getItem('musea-actor');return s}catch{
     const m=new Map()
@@ -33,7 +33,7 @@ const storage=`function availableStorage(key){
   }
 }
 const sessionStorage=availableStorage('sessionStorage'),localStorage=availableStorage('localStorage')`
-const js=['(()=>{',"'use strict'",storage,moduleSource('icons'),moduleSource('match'),moduleSource('showcase'),
+const js=['(()=>{',"'use strict'",storage,moduleSource('icons'),moduleSource('match'),moduleSource('showcase'),moduleSource('inbox'),
   'const {totals,rentals}=(()=>{'+moduleSource('rental')+'\nreturn {totals,rentals}})()',
   'const request=(()=>{'+demo+'\nreturn request})()',app,'})()'].join('\n;\n').replace(/\r\n?/g,'\n')
 new Script(js)

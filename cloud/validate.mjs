@@ -34,11 +34,20 @@ export function validate(op,input,role){
   }
   if(['profile','register','onboard'].includes(op)){
     text('name',70,1);text('city',60,1)
-    if(op!=='profile')choice('role',['kafe','seniman'])
+    if(op!=='profile')choice('role',['kafe','seniman','pembeli'])
     text('bio',600)
     if(text('contact',150))ensure(/^(\+?\d{8,16}|[^\s@]+@[^\s@]+\.[^\s@]+)$/.test(v.contact),'Gunakan nomor WhatsApp atau alamat email.')
   }
   if(['save','status','counter','respond','progress'].includes(op))number('id')
+  if(op==='trade'){
+    number('art');number('buyer')
+    choice('action',['pesan','minta','tawar','setuju','batal','ditolak','serah','terima'])
+    text('text',1200)
+    if(v.action!=='pesan')number('revision',2147483647,0)
+    if(v.action==='tawar')number('amount',99999999999)
+    if(v.action==='minta'){choice('mode',['asli','custom']);choice('method',['ambil','kirim'])}
+    if(['setuju','serah','terima'].includes(v.action))choice('consent',['1'])
+  }
   if(op==='save')choice('value',['0','1'])
   if(op==='status')choice('status',role==='seniman'?['arsip','tersedia','terjual']:['arsip','tersedia'])
   if(op==='listing'){

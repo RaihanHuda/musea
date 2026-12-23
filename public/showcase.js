@@ -15,9 +15,7 @@ function bindReel(hero,dialog,listen,motion){
   if(!caption)return ()=>{}
   const spot=hero.querySelector('.spot')
   const preview=hero.querySelector('.previewLink')
-  const tracks=[...hero.querySelectorAll('.reelTracks button')]
-  const toggle=hero.querySelector('.reelToggle')
-  let active=0,paused=motion.matches,visible=!window.IntersectionObserver
+  let active=0,visible=!window.IntersectionObserver
   let clock,pointing=false,focused=false,touch
   const interval=6500
   const updateCredit=()=>{
@@ -34,20 +32,18 @@ function bindReel(hero,dialog,listen,motion){
   if(slides.length<2)return ()=>{}
 
   function sync(){
-    const running=!paused&&visible&&!document.hidden&&!dialog.open&&!focused&&!pointing&&!touch
-    toggle.setAttribute('aria-label',paused?'Putar tayangan':'Jeda tayangan')
-    toggle.classList.toggle('paused',paused)
+    const running=!motion.matches&&visible&&!document.hidden&&!dialog.open&&!focused&&!pointing&&!touch
     hero.classList.toggle('running',running)
-    if(running)clock.play()
-    else clock.pause()
+    if(!running){
+      clearTimeout(clock)
+      clock=null
+    }else if(!clock){
+      clock=setTimeout(()=>show(active+1),interval)
+    }
   }
   function resetClock(){
-    if(clock){clock.onfinish=null;clock.cancel()}
-    tracks.forEach((b,i)=>i===active?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'))
-    // A single animation keeps progress and slide changes in sync, including after a pause.
-    clock=tracks[active].querySelector('span').animate(
-      [{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:interval,fill:'forwards'})
-    clock.onfinish=()=>show(active+1)
+    clearTimeout(clock)
+    clock=null
     sync()
   }
   function show(next){
@@ -72,15 +68,10 @@ function bindReel(hero,dialog,listen,motion){
     }
     resetClock()
   }
-  listen(toggle,'click',()=>{paused=!paused;sync()})
-  listen(hero.querySelector('.reelBack'),'click',()=>show(active-1))
-  listen(hero.querySelector('.reelNext'),'click',()=>show(active+1))
-  tracks.forEach((b,i)=>listen(b,'click',()=>show(i)))
   listen(hero,'keydown',e=>{
     if(e.altKey||e.metaKey||e.ctrlKey||!['ArrowLeft','ArrowRight'].includes(e.key))return
     e.preventDefault()
     show(active+(e.key==='ArrowLeft'?-1:1))
-    if(tracks.includes(e.target))tracks[active].focus({preventScroll:true})
   })
   listen(hero,'touchstart',e=>{
     touch=e.touches.length===1?e.touches[0]:null
@@ -101,7 +92,7 @@ function bindReel(hero,dialog,listen,motion){
     listen(el,'focusout',()=>{focused=false;sync()})
   }
   listen(document,'visibilitychange',sync)
-  listen(motion,'change',()=>{paused=motion.matches;sync()})
+  listen(motion,'change',sync)
   const modalObserver=new MutationObserver(sync)
   modalObserver.observe(dialog,{attributes:true,attributeFilter:['open']})
   const observer=window.IntersectionObserver&&new IntersectionObserver(([entry])=>{
@@ -111,8 +102,7 @@ function bindReel(hero,dialog,listen,motion){
   observer?.observe(hero)
   resetClock()
   return ()=>{
-    clock.onfinish=null
-    clock.cancel()
+    clearTimeout(clock)
     observer?.disconnect()
     modalObserver.disconnect()
   }
@@ -122,7 +112,7 @@ function bindWall(stage,listen,motion){
   const all=s=>[...stage.querySelectorAll(s)]
   const rooms=all('.tryScene'),names=all('.roomBar a'),groups=all('.tryList [role="group"]')
   const toggle=stage.querySelector('.compare')
-  const [preview,match]=all('.tryActions a')
+  const [preview,detail]=all('.tryActions a')
   let active=0
   function compare(empty){
     toggle.setAttribute('aria-pressed',String(empty))
@@ -135,7 +125,7 @@ function bindWall(stage,listen,motion){
     choices.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
     room.querySelectorAll('.hung').forEach((el,i)=>el.classList.toggle('chosenArt',index===i))
     preview.href='#/preview/'+choices[index].dataset.art+'/'+room.dataset.room
-    match.href='#/match/'+room.dataset.room
+    detail.href='#/karya/'+choices[index].dataset.art
     compare(false)
   }
   listen(toggle,'click',()=>compare(toggle.getAttribute('aria-pressed')!=='true'))

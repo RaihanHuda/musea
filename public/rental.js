@@ -86,6 +86,8 @@ export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,
   }
   function proposal(ids,prior=null) {
     const [a,r]=ids.split('-').map(item)
+    if(!me||!a||!r||!((me.role==='kafe'&&me.id===r.owner)||(me.role==='seniman'&&me.id===a.owner))||(data.cloud&&(a.demo||r.demo)))
+      return modal('Ajukan sewa','<p>Pilih karya atau ruang pamer milikmu untuk melanjutkan.</p>')
     const match=pair(a,r,data)
     if(match.reason)return modal('Jadwal tidak tersedia',`<p>${esc(match.reason)}</p>`)
     const t=prior?.terms
@@ -113,7 +115,7 @@ export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,
       <small>${transfer} Isi 0 jika pengiriman tidak memerlukan biaya. Komisi hanya berlaku jika karya terjual melalui tempat tersebut.</small></section>
       <section><h3>Ketentuan</h3>
       <label>Perawatan dan kerusakan<textarea name="care" required maxlength="500">${esc(t?.care||'Pemilik tempat menjaga karya tetap kering dan aman selama dipajang. Kedua pihak mencatat kondisi saat serah terima. Bila ada kerusakan, hentikan proses dan sepakati biaya perbaikan sebelum melanjutkan.')}</textarea></label>
-      <label>Catatan tambahan (opsional)<textarea name="note" maxlength="500" placeholder="Contoh, pemasangan sebelum pukul 09.00.">${esc(t?.note)}</textarea></label>
+      <label>Catatan tambahan (opsional)<textarea name="note" maxlength="500" placeholder="Misalnya, pemasangan sebelum pukul 09.00.">${esc(t?.note)}</textarea></label>
       <small>Jika penjualan disepakati, penyerahan kepada pembeli menunggu masa sewa berakhir. Pembatalan sebelum pembayaran perlu persetujuan keduanya. Setelah pembayaran, gunakan Lapor kendala untuk berkoordinasi.</small>
       ${check('Saya menyetujui rincian yang saya kirim. Mitra masih bisa menawar atau menolak.')}</section>
       <button type="submit" class="btn dark">${prior?'Kirim tawaran baru':'Kirim penawaran'}</button>
@@ -286,7 +288,7 @@ export function rentals({$,main,dialog,esc,range,img,btn,select,modal,icon,item,
       <div class="leaseIntro"><span class="label">MUSEA / SEWA ${String(p.id).padStart(4,'0')} · ${stateLabel(p)}</span>
       <h1>${esc(t.artistName)} <em>dan</em> ${esc(t.cafeName)}</h1>
       <p>${range(t.start,t.end)} · ${t.months} bulan · ${t.slots.length} karya</p></div>
-      ${me.demo||peer?.demo?'<p class="hint demoNote">Akun contoh dapat dibuka siapa saja di laptop ini. Gunakan alamat, foto, dan data pembayaran fiktif saat mencoba.</p>':''}
+      ${me.demo||peer?.demo?'<p class="hint demoNote">Akun demo dapat dibuka siapa saja di laptop ini. Gunakan alamat, foto, dan data pembayaran fiktif saat mencoba.</p>':''}
       <div class="leaseLayout">
         <section class="leasePaper">${termsView(t)}</section>
         <aside>${panel(p)}

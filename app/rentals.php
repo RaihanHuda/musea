@@ -29,7 +29,7 @@ function loadRental(int $uid): array {
 
 function bookable(int $id, string $kind): array {
     $listing=row("SELECT l.*, u.name FROM listings l JOIN users u ON l.owner=u.id WHERE l.id=? AND l.kind=? AND l.status='tersedia'",[$id,$kind]);
-    if (!$listing) fail('Karya atau ruang sudah tidak tersedia.',409);
+    if (!$listing || reserved($id)) fail('Karya atau ruang sudah tidak tersedia.',409);
     return $listing;
 }
 
@@ -46,6 +46,7 @@ function checkSlot(array $work, array $wall, string $start, string $end): void {
 
 // Pemeriksaan ini juga berlaku untuk karya kedua dan seterusnya dalam rotasi.
 function listingInUse(int $id, bool $pending=false): bool {
+    if (reserved($id)) return true;
     $states = $pending ? "('menunggu','diterima')" : "('diterima')";
     return (bool)row("SELECT 1 FROM proposals p JOIN rental_slots s ON s.proposal=p.id
         WHERE (s.art=? OR p.room=?) AND p.state IN $states",[$id,$id]);

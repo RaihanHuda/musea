@@ -1,18 +1,22 @@
 # Musea
 
-[Buka Musea](https://musea-ecru.vercel.app/) · [Pilih hotel](https://musea-ecru.vercel.app/#/ruang?jenis=Hotel) · [Contoh riwayat pajang](https://musea-ecru.vercel.app/#/karya/7) · [Mode demo](https://musea-ecru.vercel.app/?demo=1)
+[Buka Musea](https://musea-ecru.vercel.app/) · [Pilih hotel](https://musea-ecru.vercel.app/#/ruang?jenis=Hotel) · [Riwayat pajang](https://musea-ecru.vercel.app/#/karya/7) · [Mode demo](https://musea-ecru.vercel.app/?demo=1)
 
 Musea mempertemukan seniman dengan pengelola hotel, restoran, kafe, ruang kerja bersama dan tempat lain yang ingin menyewa karya. Kedua pihak dapat mengirim penawaran, memilih rotasi bulanan, menegosiasikan biaya, mencatat pengiriman dan mengonfirmasi pengembalian. Pengunjung cukup membuka tautan atau memindai QR di samping lukisan.
 
-![Contoh ruang di Musea](public/assets/hero.webp)
+![Ruang di Musea](public/assets/hero.webp)
 
 [Konsep dan bahan diskusi dosen](DISKUSI.md) · [Asal aset dan lisensi](ASSETS.md)
 
 ## Situs utama di Vercel
 
-Pengunjung bisa menjelajahi 16 karya dan 12 tempat contoh tanpa masuk. Untuk mengajukan sewa sungguhan, buat akun seniman atau pemilik tempat di **Masuk → Daftar**. Daftarkan satu ruang untuk setiap bidang pajang. Kolom jenis tempat menerima pilihan dari daftar dan isian baru. Klik jenis di halaman Ruang Pamer untuk melihat lokasinya, lalu coba lukisan pada dinding tersebut. Contoh dan akun asli dipisahkan. Simulasi sewa dengan profil contoh berjalan di mode demo.
+Pengunjung bisa menjelajahi 16 karya dan 12 tempat di katalog awal tanpa masuk. Untuk mengajukan sewa sungguhan, buat akun seniman atau pemilik tempat di **Masuk → Daftar**. Daftarkan satu ruang untuk setiap bidang pajang. Kolom jenis tempat menerima pilihan dari daftar dan isian baru. Klik jenis di halaman Ruang Pamer untuk melihat lokasinya, lalu coba lukisan pada dinding tersebut. Profil bawaan memakai mode demo untuk transaksi. Pengguna terdaftar dapat bekerja sama melalui unggahan masing-masing.
 
-**Riwayat pajang** di halaman karya memperlihatkan nama tempat, jenis tempat, kota, dan tanggal. Dari halaman tempat, pilih salah satu karya yang pernah dipajang untuk melihat perjalanan karya tersebut. Sebuah periode dimulai ketika pemasangan dikonfirmasi dan berakhir ketika tempat menyerahkan kembali karya. Setiap lukisan dalam rotasi punya periode sendiri. Ada 20 riwayat fiktif yang ditandai sebagai contoh.
+**Riwayat pajang** di halaman karya memperlihatkan nama tempat, jenis tempat, kota, dan tanggal. Dari halaman tempat, pilih salah satu karya yang pernah dipajang untuk melihat perjalanan karya tersebut. Sebuah periode dimulai ketika pemasangan dikonfirmasi dan berakhir ketika tempat menyerahkan kembali karya. Setiap lukisan dalam rotasi punya periode sendiri. Katalog demo memuat 21 catatan fiktif untuk 16 lukisan. Pada unggahan pengguna, riwayat hanya mengikuti pemasangan yang dikonfirmasi.
+
+**Akses dari QR dan akun**. Tamu bisa melihat karya, seniman, ruang pamer, riwayat, dan pratinjau dinding. Dari **Ajukan sewa**, pemilik tempat memilih karya untuk ruangnya atau seniman memilih tempat tujuan untuk karyanya. Match hanya tampil untuk kedua peran ini dan berawal dari unggahan mereka sendiri. Akun pembeli tidak perlu mengunggah ruang.
+
+**Pembelian dan chat**. Dari halaman karya, pembeli dapat membuka percakapan privat dengan seniman atau meminta karya asli maupun versi modifikasi. Di Studio, buka Pesan & pembelian untuk membalas. Seniman menawarkan harga akhir termasuk ongkir dan rincian pekerjaan. Pembeli menyetujui penawaran. Pembayaran diatur langsung oleh kedua pihak. Seniman mencatat penyerahan dan pembeli mengonfirmasi penerimaan. Karya asli yang disepakati berstatus dipesan hingga dibatalkan atau diterima. Pesanan modifikasi tidak mengubah status karya asli. Gunakan data fiktif saat mencoba simulasi di mode demo.
 
 ### Menyiapkan versi daring
 
@@ -50,7 +54,7 @@ MUSEA_DEMO=1 php -d display_errors=0 -d upload_max_filesize=7M -d post_max_size=
 ## Demo singkat di Mac atau mode demo Vercel
 
 1. Dari beranda, pilih **Coba di Dinding**. Bandingkan tampilan dengan dan tanpa lukisan, lalu geser lukisan.
-2. Pilih **Masuk untuk mengajukan** dan masuk sebagai **Pemilik tempat**. Contoh ini memakai Kopi Sela dan lukisan *Menjelang Pulang* milik Nala.
+2. Pilih **Ajukan sewa** dan masuk sebagai **Pemilik tempat**. Contoh ini memakai Kopi Sela dan lukisan *Menjelang Pulang* milik Nala.
 3. Pilih dua bulan, **Ganti karya tiap bulan**, lalu pilih *Pasang Sore*. Isi sewa 225000 dan ongkir 50000 per karya, ditanggung kafe. Baca ketentuan, centang persetujuan, kirim penawaran.
 4. Pilih **Lihat sebagai Nala Pratiwi**. Klik **Tawar ulang**, ubah tarif menjadi 250000, lalu kirim. Kembali lewat **Lihat sebagai Kopi Sela**, periksa riwayat dan setujui. Rincian dapat dicetak atau disimpan sebagai PDF lewat dialog cetak browser.
 5. Catat titik serah kafe dan titik pengembalian di sisi seniman. Coba konfirmasi pembayaran, penyerahan, pemeriksaan dan pemasangan. Gunakan keterangan serta gambar contoh saja. Tombol ganti peran hanya muncul di antara dua akun contoh pada mode demo.

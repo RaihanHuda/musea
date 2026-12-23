@@ -12,11 +12,20 @@ Ini hipotesis masalah untuk diuji dengan seniman dan pemilik tempat. Harga, loka
 | --- | --- | --- |
 | Seniman | Ya untuk mengelola karya | Mengunggah foto, judul, medium, ukuran termasuk bingkai, kota, tag, cerita, masa tersedia, tarif bulanan dan harga jual. Bisa mengirim penawaran atau menanggapi undangan pemilik tempat. |
 | Pemilik tempat | Ya untuk mengelola ruang | Mengunggah foto dinding dari depan, menandai bidang pajang dan mencatat ukuran, kota, tag yang dicari, periode tersedia, anggaran sewa, aturan pemasangan dan komisi penjualan jika ada. Satu unggahan mewakili satu posisi pajang. |
-| Pengunjung | Tidak | Membuka katalog, mencoba pratinjau, memindai QR, melihat profil dan memakai kontak publik yang diberikan seniman. |
+| Pengunjung | Tidak | Memindai QR, melihat profil dan riwayat, mencari karya dan tempat, serta mencoba lukisan di dinding. |
+| Pembeli | Ya untuk chat dan pembelian | Menanyakan modifikasi, meminta harga, menyetujui penawaran dan mengonfirmasi penerimaan tanpa mendaftarkan dinding. |
 
 Pengunjung yang menyukai sebuah lukisan bisa menyimpannya di browser. Untuk akun terdaftar, simpanan tersimpan di basis data. Profil dapat memakai email publik atau WhatsApp yang dipilih sendiri.
 
-## Contoh untuk demonstrasi di kelas
+## Alur setelah memindai QR
+
+Pengunjung langsung melihat halaman lukisan tanpa diminta masuk. **Ajukan sewa** pada halaman karya meminta akun pemilik tempat. Di halaman ruang pamer, tombol yang sama meminta akun seniman. Dari unggahannya sendiri, seniman bisa memilih ruang tujuan dan pemilik tempat bisa memilih karya. Kedua pihak tetap harus menyetujui biaya, jadwal, pengiriman, dan pemasangan.
+
+Untuk mencoba pembelian, buka [Satu Tarikan](https://musea-ecru.vercel.app/?demo=1#/karya/10006) lalu pilih **Beli karya** sebagai Alya Putri. Pilih **Pesan modifikasi**, minta ukuran 75 × 75 cm dan warna biru muda. Setelah mengirim, beralih ke Bima Arga untuk memberi harga akhir, ongkir, dan waktu pengerjaan. Kembali sebagai Alya untuk meninjau penawaran. Gunakan data fiktif selama demo.
+
+Karya asli hanya bisa dipesan satu pembeli setelah kedua pihak sepakat dan sewa yang masih berjalan sudah selesai. Seniman mengonfirmasi pembayaran dan penyerahan. Setelah pembeli mengonfirmasi penerimaan, status karya asli berubah menjadi terjual. Pesanan modifikasi menghasilkan versi baru sehingga status karya asli tetap sama.
+
+## Demonstrasi di kelas
 
 1. Buka [Ruang Pamer](https://musea-ecru.vercel.app/#/ruang) lalu pilih **Hotel**. Hotel Niskala menawarkan dinding lobi 230 × 128 cm di Denpasar. Hotel Tanjung menawarkan ruang tunggu 210 × 105 cm di Surabaya.
 2. Buka [Hotel Niskala](https://musea-ecru.vercel.app/#/ruang/20001), lalu pilih [Menjelang Pulang](https://musea-ecru.vercel.app/#/karya/7). Riwayat karya memperlihatkan Hotel Niskala pada Juli, Kopi Sela pada September, dan Meja Merah pada November 2026. Ketiga pameran ini contoh fiktif.
@@ -62,20 +71,20 @@ Bila ada masalah, tombol **Lapor kendala** menjeda proses. Mitra membahas tindak
 
 Pencarian `blue abstract` menemukan karya dengan kata atau tag yang sesuai, termasuk padanan `biru abstrak`. Hasil pencarian bisa berisi lukisan yang terlalu besar untuk dinding tertentu.
 
-Match dimulai dari satu dinding atau satu karya. Sistem menyaring ukuran, status dan jadwal minimal satu bulan, kemudian memberi maksimal 80 poin berdasarkan bagian tag permintaan pemilik tempat yang terpenuhi. Kota yang sama menambah 20 poin. Jika tiga dari empat tag sesuai dan kedua pihak satu kota, skor menjadi 80 dari 100. Skor membantu mengurutkan pilihan. Harga dan kecocokan artistik tetap menjadi keputusan mitra. Tidak perlu melatih model machine learning.
+Match muncul setelah masuk sebagai seniman atau pemilik tempat. Pengguna memilih satu dinding atau karya miliknya sebagai acuan. Sistem menyaring ukuran, status dan jadwal minimal satu bulan, kemudian memberi maksimal 80 poin berdasarkan bagian tag permintaan pemilik tempat yang terpenuhi. Kota yang sama menambah 20 poin. Jika tiga dari empat tag sesuai dan kedua pihak satu kota, skor menjadi 80 dari 100. Skor membantu mengurutkan pilihan. Harga dan kecocokan artistik tetap menjadi keputusan mitra. Tidak perlu melatih model machine learning.
 
 **Coba di Dinding** menempelkan foto karya pada foto dinding dalam skala relatif sesuai ukuran dan area yang ditandai pemilik. Pengguna dapat menggeser karya, melihat sisa jarak di sisi kanan dan kiri, lalu membandingkan dengan dinding kosong. Simulasi 2D ini bergantung pada akurasi pengukuran.
 
 ## Mengapa web tanpa keranjang?
 
-Sebelum menyewa, kedua pihak perlu memeriksa ukuran, waktu, ongkir, dan siapa yang bertanggung jawab. Tombol utama membuka penawaran. Pengunjung dapat membuka halaman karya dari kamera ponsel tanpa mengunduh aplikasi, lalu menghubungi seniman. Ketika pemasangan telah dikonfirmasi, halaman karya juga dapat menampilkan nama lokasi pameran.
+Sebelum menyewa, kedua pihak perlu memeriksa ukuran, waktu, ongkir, dan siapa yang bertanggung jawab. Tombol utama membuka penawaran. Pengunjung dapat membuka halaman karya dari kamera ponsel tanpa mengunduh aplikasi, lalu masuk untuk menghubungi seniman lewat chat. Ketika pemasangan telah dikonfirmasi, halaman karya juga dapat menampilkan nama lokasi pameran.
 
 ## Kebutuhan teknis dan batasan
 
 - **Frontend** memakai HTML, CSS, dan JavaScript. Layout menyesuaikan laptop dan HP. Pratinjau memakai ukuran foto, bidang yang ditentukan kafe, serta gerakan seret atau tombol panah.
 - **Backend** situs utama memakai Node.js di Vercel. Browser mengirim permintaan ke API internal. Misalnya `GET /api/musea?op=data` untuk katalog dan `POST /api/musea?op=propose` untuk mengajukan sewa.
-- **Supabase PostgreSQL** menyimpan profil, karya, ruang, favorit, kesepakatan dan riwayat pajang. Supabase Storage menyimpan unggahan. Bukti kondisi karya hanya dapat diakses oleh mitra terkait. Versi PHP dan SQLite masih dapat dijalankan secara lokal.
-- **Supabase Auth** mengelola login dengan nama pengguna dan kata sandi. Pilih peran seniman atau pemilik tempat saat mendaftar. Pengunjung bisa mencari, membuka QR dan melihat riwayat tanpa akun. Pemulihan kata sandi lewat email belum tersedia.
+- **Supabase PostgreSQL** menyimpan profil, karya, ruang, favorit, kesepakatan, percakapan, pesanan, dan riwayat pajang. Hanya pembeli dan seniman terkait yang dapat mengakses isi percakapan melalui API. Supabase Storage menyimpan unggahan. Bukti kondisi karya hanya dapat diakses oleh mitra terkait. Versi PHP dan SQLite masih dapat dijalankan secara lokal.
+- **Supabase Auth** mengelola login dengan nama pengguna dan kata sandi. Pilih peran pembeli, seniman, atau pemilik tempat saat mendaftar. Pengunjung bisa mencari, membuka QR dan melihat riwayat tanpa akun. Pemulihan kata sandi lewat email belum tersedia.
 - **QR** dibuat di browser. Pengunjung memindai kode untuk membuka halaman karya atau profil di situs Musea.
 - **Pembayaran dan pengiriman** dilakukan langsung oleh mitra. WhatsApp dan email memakai tautan. Ongkir dan resi diisi manual. Musea belum memeriksa mutasi bank atau melacak kurir secara otomatis.
 

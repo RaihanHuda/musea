@@ -2,26 +2,41 @@ function auth(type,action=null){
   afterAuth=action
   if(type==='register'){
     modal('Buat profil demo',`<form data-form="register" class="stack">
-      <div class="segments"><label><input type="radio" name="role" value="seniman" checked>Seniman</label><label><input type="radio" name="role" value="kafe">Pemilik tempat</label></div>
-      <label>Nama contoh<input name="name" required maxlength="70" placeholder="Misalnya Studio Pagi" autocomplete="off"></label>
+      ${authRoles(action)}
+      <label>Nama tampilan<input name="name" required maxlength="70" placeholder="Misalnya Studio Pagi" autocomplete="off"></label>
       <label>Kota<input name="city" required maxlength="60" placeholder="Bandung" autocomplete="off"></label>
       <small>Profil ini hanya tersedia di browser yang kamu pakai sekarang.</small>
-      <button class="btn dark">Buat profil</button>${btn('login','Pilih akun contoh','textBtn centered')}
+      <button class="btn dark">Buat profil</button>${btn('login','Pilih akun demo','textBtn centered')}
     </form>`)
     return
   }
   const profile=id=>data.people.find(x=>x.id===id)
-  const rest=data.people.filter(x=>x.id!==1&&x.id!==5)
+  if(action){
+    const offer=action.type==='offer'
+    const target=item(action.value)
+    const choices=data.people.filter(p=>offer?p.role===roleForOffer(target):action.type==='match'?p.role!=='pembeli':p.id!==target?.owner)
+    const first=choices.find(p=>p.role==='pembeli')||choices[0]
+    const primary=action.type==='match'?choices.filter(p=>[1,5].includes(p.id)):[first]
+    const button=p=>btn('demo',roleLabel(p.role)+' · '+esc(p.name),primary.includes(p)?'btn dark':'btn line small',p.id)
+    return modal(authPrompt(action),`<div class="stack">
+      <p>${offer?'Pilih profil untuk menyiapkan pengajuan. Kedua pihak harus setuju sebelum sewa berjalan.':action.type==='match'?'Pilih akun yang memiliki karya atau ruang pamer.':'Pilih profil pembeli. Setelah mengirim pesan, kamu bisa beralih ke seniman untuk membalas.'}</p>
+      ${primary.map(button).join('')}
+      <details><summary>Pilih profil lain</summary><div class="stack" style="margin-top:12px">${choices.filter(p=>!primary.includes(p)).map(button).join('')}</div></details>
+      ${btn('register','Buat profil demo','textBtn centered')}
+      <small class="summary">Mode demo · Percobaan ini hanya tersimpan di browser ini. Gunakan data fiktif.</small></div>`)
+  }
+  const rest=data.people.filter(x=>x.id!==1&&x.id!==5&&x.id!==90001)
   modal('Masuk ke Musea',`<div class="stack">
-    <p>Pilih peran untuk mencoba sewa. Kamu bisa berpindah peran setelah mengirim penawaran.</p>
+    <p>${action?.type==='beli'||action?.type==='chat'?'Pilih profil pembeli untuk mencoba pemesanan dan chat. Kamu bisa beralih ke seniman untuk membalas.':'Pilih peran untuk mencoba sewa, membeli karya, atau membalas chat.'}</p>
+    ${btn('demo',bagIcon+' Pembeli · Alya Putri','btn dark',90001)}
     <div class="fields">
       <div class="stack">${btn('demo','Seniman','btn line',1)}<small>${esc(profile(1).name)}</small></div>
-      <div class="stack">${btn('demo','Pemilik tempat','btn dark',5)}<small>${esc(profile(5).name)}</small></div>
+      <div class="stack">${btn('demo','Pemilik tempat','btn line',5)}<small>${esc(profile(5).name)}</small></div>
     </div>
     <details><summary>Pilih profil lain</summary><div class="stack" style="margin-top:15px">
       ${rest.map(p=>btn('demo',esc(p.name)+' · '+roleLabel(p.role),'btn line small',p.id)).join('')}
     </div></details>
     ${btn('register','Buat profil demo','textBtn centered')}
-    <small class="summary">Versi demo menyimpan perubahan di browser ini. Gunakan data dan foto contoh.</small>
+    <small class="summary">Versi demo menyimpan perubahan di browser ini. Gunakan data dan foto fiktif.</small>
   </div>`)
 }

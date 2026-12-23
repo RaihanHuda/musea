@@ -28,7 +28,10 @@ async function snapshot(c,uid,writing){
     where (sender=$1 or recipient=$1) or ($2 and state in ('menunggu','diterima')) order by id desc`,[uid,writing])).rows.map(x=>x.details)
   const exhibitions=(await c.query(`select entry from musea.sample_history union all
     select to_jsonb(h) - 'rental' - 'slot' from musea.exhibitions h`)).rows.map(x=>x.entry)
-  return {people,items,saved:{[uid]:saved},requests,exhibitions}
+  // Other orders only expose availability. Do not hydrate their terms, participants or chat.
+  const threads=uid?(await c.query('select details from musea.threads where buyer=$1 or seller=$1 order by updated_at desc',[uid])).rows.map(x=>x.details):[]
+  const holds=(await c.query("select art from musea.threads where held")).rows.map(x=>x.art)
+  return {people,items,saved:{[uid]:saved},requests,exhibitions,threads,holds}
 }
 
 export async function catalog(c,authId){
@@ -57,12 +60,16 @@ export async function change(c,authId,op,input,photo=null){
   ensure(authId,'Masuk untuk melanjutkan.',401)
   const user=await one(c,'select id,role from musea.profiles where auth_id=$1',[authId])
   ensure(user,'Silakan masuk lagi.',401)
-  ensure(['listing','status','profile','save','propose','counter','progress','respond'].includes(op),'Perintah tidak tersedia.',400)
+  ensure(['listing','status','profile','save','propose','counter','progress','respond','trade'].includes(op),'Perintah tidak tersedia.',400)
   const f=validate(op,input,user.role)
   const uid=user.id
   const state=await snapshot(c,uid,true)
   const listing=id=>state.items.find(o=>o.id===Number(id))
   const previous=new Map(state.requests.map(p=>[p.id,p.revision]))
+  if(op==='trade'){
+    const art=listing(f.art)
+    ensure(art&&art.kind==='karya'&&!art.demo,'Gunakan mode demo untuk menghubungi seniman ini.')
+  }
   if(op==='save'){
     ensure(listing(f.id)&&listing(f.id).status!=='arsip','Entri tidak tersedia.')
     await c.query(f.value==='1'?'insert into musea.bookmarks(profile,listing) values($1,$2) on conflict do nothing':
@@ -79,13 +86,24 @@ export async function change(c,authId,op,input,photo=null){
   }
   if(op==='propose'||op==='counter'){
     const a=listing(f.art),r=listing(f.room)
-    ensure(a&&r&&!a.demo&&!r.demo,'Gunakan mode demo untuk mencoba koleksi contoh.')
+    ensure(a&&r&&!a.demo&&!r.demo,'Gunakan mode demo untuk mencoba koleksi ini.')
     ensure(a.kind==='karya'&&r.kind==='ruang'&&[a.owner,r.owner].includes(uid),'Pilih milikmu sendiri.')
     if(op==='propose')state.newProposal=(await one(c,"select nextval(pg_get_serial_sequence('musea.rentals','id'))::int as id")).id
   }
   if(photo)f.photo=photo
   // The same state machine runs in the classroom demo. Here only server data sets identity, price and revision.
   const result=update(state,uid,op,f)
+  if(op==='trade'){
+    const t=state.threads.find(row=>row.art===+f.art&&row.buyer===+f.buyer)
+    const held=t.mode==='asli'&&['disepakati','diserahkan'].includes(t.phase)
+    await c.query(`insert into musea.threads(art,buyer,seller,held,details) values($1,$2,$3,$4,$5)
+      on conflict (art,buyer) do update set held=excluded.held,details=excluded.details,updated_at=now()`,
+      [t.art,t.buyer,t.seller,held,JSON.stringify(t)])
+    if(f.action==='terima'&&t.mode==='asli'){
+      const art=listing(f.art)
+      await c.query('update musea.listings set status=$2,details=$3 where id=$1',[art.id,art.status,JSON.stringify(art)])
+    }
+  }
   if(op==='listing'||op==='status'){
     const o=listing(result.id||f.id)
     ensure(o.owner===uid&&!o.demo)

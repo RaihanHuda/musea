@@ -118,7 +118,10 @@ function signIn(int $uid): void {
 }
 function catalog(int $uid, bool $demo): array {
     $items=query("SELECT l.*, u.name, u.demo FROM listings l JOIN users u ON l.owner=u.id WHERE l.status<>'arsip' OR l.owner=? OR l.id IN (SELECT s.art FROM proposals p JOIN rental_slots s ON p.id=s.proposal WHERE p.sender=? OR p.recipient=? UNION SELECT room FROM proposals WHERE sender=? OR recipient=?) ORDER BY l.id DESC",[$uid,$uid,$uid,$uid,$uid])->fetchAll();
+    $holds=query('SELECT art FROM threads WHERE held=1')->fetchAll(PDO::FETCH_COLUMN);
+    $threads=$uid?query('SELECT details FROM threads WHERE buyer=? OR seller=?',[$uid,$uid])->fetchAll(PDO::FETCH_COLUMN):[];
     foreach($items as &$v){
+        if(in_array($v['id'],$holds,true)) $v['status']='dipesan';
         $v['tags']=json_decode($v['tags'],true);
         $v['area']=$v['area']?json_decode($v['area'],true):null;
     }
@@ -144,6 +147,7 @@ function catalog(int $uid, bool $demo): array {
       "exhibitions"=>publicExhibitions($items),
       'bookings'=>query("SELECT s.art,p.room,s.date_from,s.date_to,CASE WHEN p.stage='kembali' AND p.current_slot=s.seq THEN 1 ELSE 0 END AS displayed FROM rental_slots s JOIN proposals p ON p.id=s.proposal WHERE p.state='diterima'")->fetchAll(),
       'requests'=>$requests,
+      'threads'=>array_map(fn($s)=>json_decode($s,true,512,JSON_THROW_ON_ERROR),$threads),
       'saved'=>$uid?query("SELECT listing FROM saved WHERE owner=?",[$uid])->fetchAll(PDO::FETCH_COLUMN):[]
     ];
 }
