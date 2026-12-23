@@ -5,6 +5,7 @@ Seluruh profil, data sewa, lukisan dan interior dalam contoh adalah ilustrasi fi
 | Lokasi | Isi |
 | --- | --- |
 | `public/assets/hero.webp` | Interior kafe dengan lukisan sawah |
+| `public/assets/hero2.webp` hingga `hero4.webp` | Tiga ilustrasi untuk tayangan beranda. Arus Biru di ruang kerja, Jendela Jingga di restoran dan Dua Layar di lounge hotel. Ketiganya memakai referensi lukisan katalog. |
 | `public/assets/seni1.webp` hingga `seni6.webp` | Enam panel dari lembar karya |
 | `public/assets/seni7.webp` | Lukisan yang dipotong dari visual utama |
 | `public/assets/seni8.webp` hingga `seni16.webp` | Sembilan panel tambahan untuk katalog dan rotasi bulanan |

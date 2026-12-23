@@ -5,8 +5,9 @@ process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 
 // Serve only the allow-listed files. Neither PHP nor working data belong in the hosted demo.
 const entries = [
-  'index.html','icons.js','logo.svg','match.js','rental.css','rental.js','style.css',
-  'assets/hero.webp', ...Array.from({length:16},(_,i)=>'assets/seni'+(i+1)+'.webp'),
+  'index.html','showcase.js','icons.js','logo.svg','match.js','rental.css','rental.js','style.css',
+  'assets/hero.webp','assets/hero2.webp','assets/hero3.webp','assets/hero4.webp',
+  ...Array.from({length:16},(_,i)=>'assets/seni'+(i+1)+'.webp'),
   ...Array.from({length:12},(_,i)=>'assets/ruang'+(i+1)+'.webp'),
   ...['DM-LICENSE.txt','Lucide-LICENSE.txt','QR-LICENSE.txt','Serif-LICENSE.txt','dm.woff2','italic.woff2','serif.woff2','qrcode.js'].map(x=>'vendor/'+x)
 ]

@@ -105,6 +105,7 @@ export function mergeGallery(state,seed){
   for(const sample of seed.items){
     const current=existing.get(sample.id)
     if(current){
+      if(sample.sourcePhoto&&current.photo===sample.photo)current.sourcePhoto=sample.sourcePhoto
       if(current.builtin===undefined)current.builtin=sample.id<=11||current.photo===sample.photo
       continue
     }

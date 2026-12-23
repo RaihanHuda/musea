@@ -14,7 +14,7 @@ function moduleSource(name) {
   return read(name+'.js').replace(/^(?:import .*|export \{.*)\n/gm,'').replace(/^export /gm,'')
 }
 const catalog=JSON.parse(read('fixtures.json'))
-for(const item of catalog.items)item.photo=uri(item.photo)
+for(const item of catalog.items){item.sourcePhoto=item.photo;item.photo=uri(item.photo)}
 const demo=moduleSource('demo')
   .replace(/const fresh = async [\s\S]*?let initial/,()=> 'const fresh = async () => ('+JSON.stringify(catalog)+')\nlet initial')
   .replace("indexedDB.open('musea-classroom'", "indexedDB.open('musea-offline-v1'")
@@ -33,7 +33,7 @@ const storage=`function availableStorage(key){
   }
 }
 const sessionStorage=availableStorage('sessionStorage'),localStorage=availableStorage('localStorage')`
-const js=['(()=>{',"'use strict'",storage,moduleSource('icons'),moduleSource('match'),
+const js=['(()=>{',"'use strict'",storage,moduleSource('icons'),moduleSource('match'),moduleSource('showcase'),
   'const {totals,rentals}=(()=>{'+moduleSource('rental')+'\nreturn {totals,rentals}})()',
   'const request=(()=>{'+demo+'\nreturn request})()',app,'})()'].join('\n;\n').replace(/\r\n?/g,'\n')
 new Script(js)

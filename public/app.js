@@ -1,4 +1,5 @@
 import {rentals,totals} from './rental.js'
+import {bindShowcase} from './showcase.js'
 import {icons} from './icons.js'
 import {normal, searchText, pair, matches} from './match.js'
 const $=(s,inEl=document)=>inEl.querySelector(s)
@@ -130,7 +131,7 @@ function revealHome(){
       if(!reduceMotion.matches)target.classList.add('arrive')
     }
   },{rootMargin:'0px 0px 24px'})
-  $$('.sectionTop,.tile,.promo',main).forEach(el=>revealObserver.observe(el))
+  $$('.sectionTop,.tile,.tryHeading,.tryLayout,.footTop').forEach(el=>revealObserver.observe(el))
 }
 // Keep the glass highlight mounted across routes so it can travel between links.
 function placeGlass(move=false){
@@ -168,7 +169,8 @@ function chrome(active){
    <button class="ib burger" data-act="menu" aria-label="Buka navigasi" aria-expanded="false" aria-controls="nav">${icon('Menu',23)}${icon('X',22)}</button>
   `
  placeGlass(true)
-  $('#footer').innerHTML=`<div class="wrap"><div class="footTop">${logo}<div class="row">${nav.slice(1).map(([link,n])=>`<a href="#/${link}">${n}</a>`).join('')}</div></div>
+  $('#footer').classList.toggle('homeFoot',!active)
+  $('#footer').innerHTML=`<div class="wrap"><div class="footTop">${logo}<div class="row">${nav.slice(1).map(([link,n])=>`<a href="#/${link}">${n}</a>`).join('')}</div>${active?'':btn('top','Kembali ke atas '+icon('ArrowUpRight',18),'backTop')}</div>
     <div class="footBottom"><span>© ${new Date().getFullYear()} Musea</span>${data.cloud?'<a href="/?demo=1">Coba sewa di mode demo ↗</a>':data.people.some(p=>p.demo)?'<span>Mode demo · Profil, tempat, dan karya contoh bersifat fiktif.</span>':''}</div></div>`
 }
 function favorite(id) {
@@ -210,15 +212,61 @@ const grid=(list,cls='')=>`<div class="gallery ${cls}">${list.map(x=>card(x)).jo
 const blank=(title,sub='',cta='')=>`<div class="blank">${icon('Frame',30)}<h2>${esc(title)}</h2><p>${esc(sub)}</p>${cta}</div>`
 function highlights(){
  const list=items('karya').filter(o=>o.status==='tersedia'&&o.available_to>=data.today)
- const picks=[1,13,14,11].map(n=>list.find(o=>o.photo==='assets/seni'+n+'.webp')).filter(Boolean)
+ const picks=[1,13,14,11].map(n=>list.find(o=>(o.sourcePhoto||o.photo)==='assets/seni'+n+'.webp')).filter(Boolean)
  return [...picks,...list.filter(o=>!picks.includes(o))]
 }
 function roomHighlights(){
  const open=items('ruang').filter(x=>x.status==='tersedia'&&x.available_to>=data.today)
- const featured=[5,8,6,7,9,11,10,12].map(n=>open.find(x=>x.demo&&x.photo==='assets/ruang'+n+'.webp')).filter(Boolean)
+ const featured=[5,8,6,7,9,11,10,12].map(n=>open.find(x=>x.demo&&(x.sourcePhoto||x.photo)==='assets/ruang'+n+'.webp')).filter(Boolean)
  return [...open.filter(o=>!o.demo),...featured,...open.filter(o=>o.demo&&!featured.includes(o))]
 }
+const narrowRooms=matchMedia('(max-width:830px)')
+// Narrow screens show a continuous row. Keep the arrows in sync with a finger swipe.
+function bindRoomRail(){
+ const wall=$('#walls'),count=$('#wallPage')
+ if(!count)return ()=>{}
+ let rail
+ function mount(){
+   rail?.removeEventListener('scroll',sync)
+   const rooms=roomHighlights()
+   if(!narrowRooms.matches){
+     if(rail){
+       wall.dataset.page=0
+       wall.innerHTML=grid(rooms.slice(0,3),'three')
+       count.textContent='1 / '+Math.ceil(rooms.length/3)
+     }
+     rail=null
+     return
+   }
+   wall.innerHTML=grid(rooms,'three')
+   rail=$('.gallery',wall)
+   rail.addEventListener('scroll',sync,{passive:true})
+   sync()
+ }
+ function sync(){
+   if(!rail)return
+   const {children,scrollLeft,scrollWidth,clientWidth}=rail
+   const step=children[1].offsetLeft-children[0].offsetLeft
+   const active=scrollWidth-clientWidth-scrollLeft<2?children.length-1:Math.round(scrollLeft/step)
+   wall.dataset.page=Math.max(0,active)
+   count.textContent=(Number(wall.dataset.page)+1)+' / '+children.length
+ }
+ mount()
+ narrowRooms.addEventListener('change',mount)
+ window.addEventListener('resize',sync)
+ return ()=>{
+   rail?.removeEventListener('scroll',sync)
+   window.removeEventListener('resize',sync)
+   narrowRooms.removeEventListener('change',mount)
+ }
+}
 function turnCollection(step,room=false){
+ if(room&&narrowRooms.matches){
+   const rail=$('#walls .gallery'),slides=rail.children
+   const index=(Number($('#walls').dataset.page)+step+slides.length)%slides.length
+   rail.scrollTo({left:slides[index].offsetLeft-slides[0].offsetLeft,behavior:reduceMotion.matches?'auto':'smooth'})
+   return
+ }
  const list=room?roomHighlights():highlights(),size=room?3:4
  const pages=Math.ceil(list.length/size),panel=$(room?'#walls':'#picks')
  const page=(Number(panel.dataset.page)+step+pages)%pages
@@ -229,27 +277,94 @@ function turnCollection(step,room=false){
    {opacity:.35,transform:'translateX('+step*12+'px)'},{opacity:1,transform:'none'}
  ],{duration:380,easing:'ease-out'})
 }
-function home(){
- const artworks=items('karya'),rooms=items('ruang')
- const featured=highlights()
- const walls=roomHighlights()
- const demoPair=[item(7),item(8)].every(o=>o?.demo&&o.status==='tersedia')?'7/8':''
- return `<section class="hero">
+// Match the artwork in each photograph by its source. IDs can differ on PHP and Supabase.
+function samplePhoto(kind,n){
+ const source='assets/'+(kind==='ruang'?'ruang':'seni')+n+'.webp'
+ return items(kind).find(o=>o.demo&&o.status==='tersedia'&&(o.sourcePhoto||o.photo)===source)
+}
+function heroGallery(){
+ const scenes=[[7,1],[2,7],[3,6],[15,10]].map(([a,r],i)=>({
+   art:samplePhoto('karya',a),room:samplePhoto('ruang',r),scene:i+1
+ })).filter(s=>s.art&&s.room)
+ if(!scenes.length)scenes.push({scene:1})
+ return `<section class="hero" aria-label="Karya di ruang pamer" aria-roledescription="karusel">
+   ${scenes.map(({art,room,scene},i)=>`<div class="scene scene${scene}${i?'':' current'}" aria-hidden="true"
+     data-art="${art?.id||''}" data-room="${room?.id||''}" data-title="${esc(art?.title)}" data-by="${esc(art?.name)}" data-place="${esc(room?.name)}"></div>`).join('')}
    <div class="wrap heroInside"><div class="heroText"><h1><span>Temukan ruang</span> <span>untuk <em>karyamu.</em></span></h1>
    <p>Sewakan karyamu ke hotel, kafe, dan ruang publik. Atau pilih lukisan baru untuk tempatmu setiap bulan.</p>
    <div class="row"><a class="btn ivory" href="#/karya">Jelajahi Karya ${icon('ArrowUpRight',18)}</a><a class="btn glass" href="#/ruang">Cari Ruang Pamer</a></div></div>
-   ${demoPair?`<a class="spot" href="#/karya/7" aria-label="Lihat karya ${esc(item(7).title)}"><span></span><i>${esc(item(7).title)} ${icon('ArrowUpRight',15)}</i></a>`:''}
-   ${rooms.length&&artworks.length?`<div class="heroCredit">
-    ${demoPair?`<a class="caption" href="#/karya/7"><strong>${esc(item(7).title)}</strong>${esc(item(7).name)}</a>`:''}
-    <a href="#/preview/${demoPair}" class="previewLink">${icon('ScanLine',19)}Coba di Dinding</a></div>`:''}</div>
- </section>
- <div class="wrap"><section class="section"><div class="sectionTop"><h2>Karya pilihan</h2><a href="#/karya">Lihat semua ${icon('ChevronRight',17)}</a></div>
+   ${scenes[0].art?`<a class="spot"><span></span><i><b></b> ${icon('ArrowUpRight',15)}</i></a>
+   <div class="heroCredit">
+     <a class="caption"><strong></strong><span></span></a>
+     <a class="previewLink">${icon('ScanLine',19)}Coba di Dinding</a>
+   </div>`:''}
+   ${scenes.length>1?`<div class="reel" role="group" aria-label="Kontrol tayangan">
+     <button type="button" class="reelToggle" aria-label="Jeda tayangan">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path class="pauseIcon" d="M3.5 2h3v12h-3zM9.5 2h3v12h-3z"/><path class="playIcon" d="M4 1.5 14 8 4 14.5Z"/></svg>
+     </button>
+     <button type="button" class="reelBack" aria-label="Gambar sebelumnya">${icon('ChevronLeft',17)}</button>
+     <div class="reelTracks">${scenes.map(({art,room},i)=>`<button type="button" aria-label="${i+1}. ${esc(art.title)} di ${esc(room.name)}"><span></span></button>`).join('')}</div>
+     <button type="button" class="reelNext" aria-label="Gambar berikutnya">${icon('ChevronRight',17)}</button>
+   </div>`:''}
+   </div>
+ </section>`
+}
+function galleryHeading(title,kind,total){
+ const room=kind==='ruang',pages=Math.ceil(total/(room?3:4))
+ const action=room?'wallTurn':'turn',what=room?'Ruang':'Karya'
+ return `<div class="sectionTop"><h2>${title}</h2>
+   <a href="#/${kind}">Lihat semua ${icon('ArrowUpRight',17)}</a>
+   ${pages>1?`<div class="row pages">${ib(action,'ChevronLeft',what+' sebelumnya',-1)}<span id="${room?'wallPage':'pickPage'}" aria-live="polite">1 / ${pages}</span>${ib(action,'ChevronRight',what+' berikutnya',1)}</div>`:''}</div>`
+}
+function wallShowcase(){
+ const options=[5,3,6,7,10].map(n=>samplePhoto('ruang',n)).filter(r=>r?.area)
+ const walls=options.map(room=>({room,works:matches(room,data).slice(0,3).map(m=>m.other)})).filter(o=>o.works.length===3)
+ if(!walls.length)return `<section class="wrap section separated"><h2>Cari pasangan karya dan ruang</h2><a href="#/match" class="btn dark">Coba Match ${icon('ArrowUpRight',18)}</a></section>`
+ return `<section class="tryWall" aria-labelledby="wallTitle"><div class="wrap">
+   <div class="tryHeading"><div><span class="label">${icon('Sparkles',17)} Musea Match</span>
+     <h2 id="wallTitle">Satu ruang, <em>tiga suasana.</em></h2></div>
+     <p>Pilih lukisan untuk melihatnya di dinding. Ketiganya muat dan tersedia setidaknya sebulan.</p>
+   </div>
+   <div class="tryLayout">
+     <div class="tryStage">
+       ${walls.map(({room,works},i)=>{
+         const [cx,cy,w]=room.area
+         return `<div class="tryScene" ${i?'hidden':''} data-room="${room.id}">
+           ${img(room,'interior')}
+           ${works.map((a,j)=>`<a class="hung${j?'':' chosenArt'}" href="#/karya/${a.id}" aria-label="Lihat ${esc(a.title)}" style="left:${cx*100}%;top:${cy*100}%;width:${w*a.w/room.w*100}%;aspect-ratio:${a.w}/${a.h}">${img(a)}</a>`).join('')}
+         </div>`
+       }).join('')}
+       <button type="button" class="compare" aria-pressed="false">${icon('EyeOff',17)}${icon('Eye',17)}<span>Tanpa karya</span></button>
+       <div class="roomBar">
+        <div aria-live="polite">${walls.map(({room},i)=>`<a href="#/ruang/${room.id}" ${i?'hidden':''}>${icon('MapPin',17)} <span>${esc(room.name)} · ${esc(room.city)}</span>${icon('ArrowUpRight',15)}</a>`).join('')}</div>
+        ${walls.length>1?`<button type="button" aria-label="Dinding sebelumnya">${icon('ChevronLeft',18)}</button><button type="button" aria-label="Dinding berikutnya">${icon('ChevronRight',18)}</button>`:''}
+       </div>
+     </div>
+     <div class="tryList">
+       ${walls.map(({room,works},i)=>`<div role="group" aria-label="Pilih lukisan di ${esc(room.name)}" ${i?'hidden':''}>
+         ${works.map((a,j)=>`<button class="choice" type="button" data-art="${a.id}" aria-pressed="${!j}">
+           <span class="choiceNo" aria-hidden="true">0${j+1}</span><img loading="lazy" src="${esc(a.photo)}" alt="">
+           <span><strong>${esc(a.title)}</strong><small>${esc(a.name)} · ${dims(a)}</small></span>
+           <span class="pickMark">${icon('Check',16)}</span>
+         </button>`).join('')}
+       </div>`).join('')}
+       <div class="tryActions row">
+         <a class="btn dark" href="#/preview/${walls[0].works[0].id}/${walls[0].room.id}">${icon('Move',17)} Atur posisi</a>
+         <a class="textBtn" href="#/match/${walls[0].room.id}">Lihat semua Match ${icon('ArrowUpRight',16)}</a>
+       </div>
+     </div>
+   </div>
+ </div></section>`
+}
+function home(){
+ const featured=highlights(),walls=roomHighlights()
+ return `${heroGallery()}
+ <div class="wrap"><section class="section collection">${galleryHeading('Karya pilihan','karya',featured.length)}
  <div id="picks" data-page="0">${featured.length?grid(featured.slice(0,4)):blank('Belum ada karya','Jadilah seniman pertama yang mengunggah karya.',btn(me?'studio':'register','Mulai','btn dark'))}</div>
- ${featured.length>4?`<div class="row pages">${ib('turn','ChevronLeft','Karya sebelumnya',-1)}<span id="pickPage" aria-live="polite">1 / ${Math.ceil(featured.length/4)}</span>${ib('turn','ChevronRight','Karya berikutnya',1)}</div>`:''}</section>
- <section class="section separated"><div class="sectionTop"><h2>Ruang pamer</h2><a href="#/ruang">Lihat semua ${icon('ChevronRight',17)}</a></div>
+ </section>
+ <section class="section separated collection">${galleryHeading('Ruang pamer','ruang',walls.length)}
  <div id="walls" data-page="0">${walls.length?grid(walls.slice(0,3),'three'):blank('Belum ada ruang pamer','Daftarkan dinding yang tersedia di tempatmu.',btn(me?'studio':'register','Mulai','btn dark'))}</div>
- ${walls.length>3?`<div class="row pages">${ib('wallTurn','ChevronLeft','Ruang sebelumnya',-1)}<span id="wallPage" aria-live="polite">1 / ${Math.ceil(walls.length/3)}</span>${ib('wallTurn','ChevronRight','Ruang berikutnya',1)}</div>`:''}</section>
- <section class="promo"><div class="promoImg"></div><div><span class="label">${icon('Sparkles',18)} MUSEA MATCH</span><h2>Lukisan mana yang cocok di sini?</h2><p>Pilih dinding untuk melihat lukisan yang muat dan tersedia setidaknya satu bulan.</p><a class="btn ivory" href="#/match">Coba Match</a></div></section></div>`
+ </section></div>${wallShowcase()}`
 }
 function catalog(kind){
  const isArt=kind==='karya',all=items(kind),q=params().get('q')||''
@@ -656,7 +771,7 @@ function guide(){
  <div class="guide"><h2>Pertanyaan umum</h2><section>${Q.map(([q,a],i)=>`<details ${!i?'open':''}><summary>${q}${icon('Plus',18)}</summary><p>${a}</p></details>`).join('')}</section></div></div>`
 }
 function render(scroll=true){
- close();unbind()
+ close();unbind();unbind=()=>{}
  revealObserver?.disconnect()
  let [k,id,id2]=path()
  if(k==='utama')k=''
@@ -685,11 +800,16 @@ function render(scroll=true){
  if(scroll)window.scrollTo(0,0)
  syncHeader()
  main.classList.toggle('enter',scroll&&!!k)
- if(!k&&scroll)revealHome()
+ if(!k){
+   const stopRail=bindRoomRail(),stopShowcase=bindShowcase(main,dialog,reduceMotion)
+   if(scroll)revealHome()
+   unbind=()=>{stopRail();stopShowcase()}
+ }
 }
 async function act(b){
  const v=b.dataset.id,id=+v
  switch(b.dataset.act){
+  case 'top':main.focus({preventScroll:true});window.scrollTo({top:0,behavior:reduceMotion.matches?'instant':'smooth'});break
   case 'guideRole':
     $$('[data-act="guideRole"]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)))
     $$('.instructions [data-for]').forEach(el=>el.hidden=el.dataset.for!==v)
