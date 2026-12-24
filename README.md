@@ -1,114 +1,123 @@
 # Musea
 
-[Buka Musea](https://musea-ecru.vercel.app/) · [Pilih hotel](https://musea-ecru.vercel.app/#/ruang?jenis=Hotel) · [Riwayat pajang](https://musea-ecru.vercel.app/#/karya/7) · [Mode demo](https://musea-ecru.vercel.app/?demo=1)
+> AXIS 2026 | Frontend Development Competition | GALAKSI 2026
 
-Musea mempertemukan seniman dengan pengelola hotel, restoran, kafe, ruang kerja bersama dan tempat lain yang ingin menyewa karya. Kedua pihak dapat mengirim penawaran, memilih rotasi bulanan, menegosiasikan biaya, mencatat pengiriman dan mengonfirmasi pengembalian. Pengunjung cukup membuka tautan atau memindai QR di samping lukisan.
+**Kategori:** A. Business & Enterprise Digitalization
 
-![Ruang di Musea](public/assets/hero.webp)
+**Tim:** 24 TO 25
 
-[Konsep dan bahan diskusi dosen](DISKUSI.md) · [Asal aset dan lisensi](ASSETS.md)
+**Perguruan Tinggi:** Institut Teknologi PLN
 
-## Situs utama di Vercel
+**Status proyek:** Siap diuji secara daring. Video dan PDF menyusul.
 
-Pengunjung bisa menjelajahi 16 karya dan 12 tempat di katalog awal tanpa masuk. Untuk mengajukan sewa sungguhan, buat akun seniman atau pemilik tempat di **Masuk → Daftar**. Daftarkan satu ruang untuk setiap bidang pajang. Kolom jenis tempat menerima pilihan dari daftar dan isian baru. Klik jenis di halaman Ruang Pamer untuk melihat lokasinya, lalu coba lukisan pada dinding tersebut. Profil bawaan memakai mode demo untuk transaksi. Pengguna terdaftar dapat bekerja sama melalui unggahan masing-masing.
+[Buka Musea](https://musea-ecru.vercel.app/) · [Coba sewa tanpa daftar](https://musea-ecru.vercel.app/?demo=1#/karya/7) · [Panduan penggunaan](docs/PANDUAN-PENGGUNAAN.md) · [Checklist pengumpulan](docs/CHECKLIST-PENGUMPULAN.md)
 
-**Riwayat pajang** di halaman karya memperlihatkan nama tempat, jenis tempat, kota, dan tanggal. Dari halaman tempat, pilih salah satu karya yang pernah dipajang untuk melihat perjalanan karya tersebut. Sebuah periode dimulai ketika pemasangan dikonfirmasi dan berakhir ketika tempat menyerahkan kembali karya. Setiap lukisan dalam rotasi punya periode sendiri. Katalog demo memuat 21 catatan fiktif untuk 16 lukisan. Pada unggahan pengguna, riwayat hanya mengikuti pemasangan yang dikonfirmasi.
+![Lukisan lanskap sawah di dinding kafe dalam katalog Musea](public/assets/hero.webp)
 
-**Akses dari QR dan akun**. Tamu bisa melihat karya, seniman, ruang pamer, riwayat, dan pratinjau dinding. Dari **Ajukan sewa**, pemilik tempat memilih karya untuk ruangnya atau seniman memilih tempat tujuan untuk karyanya. Match hanya tampil untuk kedua peran ini dan berawal dari unggahan mereka sendiri. Akun pembeli tidak perlu mengunggah ruang.
+## 1. Ringkasan Proyek
 
-**Pembelian dan chat**. Dari halaman karya, pembeli dapat membuka percakapan privat dengan seniman atau meminta karya asli maupun versi modifikasi. Di Studio, buka Pesan & pembelian untuk membalas. Seniman menawarkan harga akhir termasuk ongkir dan rincian pekerjaan. Pembeli menyetujui penawaran. Pembayaran diatur langsung oleh kedua pihak. Seniman mencatat penyerahan dan pembeli mengonfirmasi penerimaan. Karya asli yang disepakati berstatus dipesan hingga dibatalkan atau diterima. Pesanan modifikasi tidak mengubah status karya asli. Gunakan data fiktif saat mencoba simulasi di mode demo.
+Sebuah lukisan asli hanya bisa dipajang di satu tempat pada waktu yang sama. Saat ada dua tawaran untuk bulan yang sama, seniman perlu tahu kapan karya kembali, siapa yang menanggung ongkir, dan berapa tarif terakhir yang disepakati. Pengelola kafe, hotel, atau restoran juga perlu memastikan lukisan itu muat di dindingnya.
 
-### Menyiapkan versi daring
+Musea menghubungkan katalog karya dengan jadwal ruang pamer. Kedua pihak bisa mengajukan sewa, menawar biaya, dan mencatat perpindahan karya hingga kembali ke seniman. Pengunjung dapat memindai kode QR di samping lukisan untuk mengenal seniman, melihat riwayat pajang, atau membicarakan pembelian.
 
-1. Gunakan Node.js 24 dan pnpm. Jalankan `pnpm install --frozen-lockfile` dan `pnpm build` dari akar proyek. Tanpa variabel produksi, build lokal menghasilkan aset web tanpa melakukan perubahan basis data.
-2. Hubungkan integrasi Supabase ke proyek Vercel. Server memakai `POSTGRES_URL` dari pooler transaksi, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` dan `SUPABASE_SECRET_KEY`. Simpan hanya di konfigurasi server. Jangan unggah berkas lingkungan atau data lokal.
-3. Buat bucket privat `musea-media` untuk WebP maksimum 3 MiB dan arahkan URL situs Auth ke domain aplikasi. Pasang variabel produksi hanya pada lingkungan tepercaya. Pisahkan basis data pengujian dan produksi.
-4. Jalankan deploy dari akar proyek. `cloud/build.mjs` menyiapkan skema `musea` dalam satu transaksi dan mengisi katalog contoh. Pilih skema itu di Table Editor Supabase untuk melihat data. Vercel menyajikan `web-build/` dan fungsi `api/musea.js`.
+## 2. Kategori Studi Kasus
 
-### Akun dan privasi
+**A. Business & Enterprise Digitalization** dipilih karena setiap karya asli merupakan satu unit persediaan. Persetujuan sewa mengunci jadwal karya dan ruang. Persetujuan pembelian menahan karya asli sampai transaksi selesai atau dibatalkan. Pesanan modifikasi dicatat terpisah sehingga karya asli tetap bisa ditawarkan.
 
-Nama pengguna dan kata sandi dikelola melalui Supabase Auth. Server membentuk pengenal internal dari nama pengguna dengan domain khusus `.invalid`. Pengenal tersebut tidak menerima email. Login lintas perangkat menggunakan nama pengguna yang sama. Pemulihan lewat email belum tersedia. Kontak publik bersifat opsional dan tidak digunakan untuk autentikasi.
+## 3. Fitur Utama
 
-Cookie sesi memakai HttpOnly, Secure, dan SameSite. API memeriksa kepemilikan, giliran, dan versi tawaran setiap kali data diubah. Foto katalog disajikan lewat API. Hanya mitra sewa terkait yang dapat mengakses foto kondisi dan riwayat transaksi. Kode peran internal `kafe` tetap dipakai untuk seluruh pemilik tempat demi kompatibilitas dengan data lama. Jenis tempat diambil dari setiap ruang.
+| No. | Fitur | Peran pengguna | Keterangan |
+| --- | --- | --- | --- |
+| 1 | Katalog dan pencarian | Semua pengguna | Telusuri Karya Seni dan Ruang Pamer, cari berdasarkan kata kunci atau tag, lalu simpan pilihan. |
+| 2 | Studio | Seniman dan pemilik tempat | Unggah karya beserta tarifnya atau daftarkan bidang dinding, ukuran, anggaran, dan jadwal. |
+| 3 | Match | Seniman dan pemilik tempat | Pilih unggahan sendiri untuk menemukan pasangan yang muat dan tersedia setidaknya satu bulan. Urutan mengikuti kesamaan tag dan kota. |
+| 4 | Coba di Dinding | Semua pengguna | Geser lukisan pada foto ruangan dan bandingkan tampilan sebelum dan sesudah dipasang. |
+| 5 | Penawaran dan rotasi | Kedua mitra sewa | Sepakati periode, tarif, ongkir, pemasangan, dan pilihan mengganti lukisan setiap bulan. |
+| 6 | Serah terima | Kedua mitra sewa | Catat kondisi saat dikirim, diterima, dipasang, dan dikembalikan. |
+| 7 | QR dan riwayat | Pengunjung | Pindai QR untuk membuka halaman lukisan dan melihat tempat serta periode pajangnya. |
+| 8 | Chat dan pembelian | Pembeli dan seniman | Bahas perubahan ukuran atau warna, sepakati harga, lalu konfirmasi penerimaan. |
 
-## Menjalankan versi PHP di Mac
+## 4. Teknologi yang Digunakan
 
-1. Klik dua kali **Jalankan MUSEA.command**. Pintasan mencari PHP dari terminal, MAMP atau XAMPP.
-2. Buka [http://127.0.0.1:8787](http://127.0.0.1:8787) bila halaman belum terbuka. Biarkan jendela Terminal berjalan.
-3. Untuk berhenti, tekan **Control + C** di jendela server. Jika alamat sudah aktif, cukup buka tautan yang sama.
-
-Kebutuhan utama adalah PHP 8.2 atau lebih baru dengan PDO SQLite, GD (termasuk JPEG, PNG, WebP) dan mbstring. Proyek sudah menyertakan berkas font, ikon dan pustaka QR. Demo tidak memerlukan npm, Composer, kunci API, atau server MySQL.
-
-Jika membuka melalui terminal, jalankan perintah berikut dari folder proyek.
-
-```sh
-sh "./Jalankan MUSEA.command"
-```
-
-Atau jalankan langsung memakai PHP yang tersedia di PATH pada macOS atau Linux.
-
-```sh
-MUSEA_DEMO=1 php -d display_errors=0 -d upload_max_filesize=7M -d post_max_size=8M -S 127.0.0.1:8787 -t public
-```
-
-## Demo singkat di Mac atau mode demo Vercel
-
-1. Dari beranda, pilih **Coba di Dinding**. Bandingkan tampilan dengan dan tanpa lukisan, lalu geser lukisan.
-2. Pilih **Ajukan sewa** dan masuk sebagai **Pemilik tempat**. Contoh ini memakai Kopi Sela dan lukisan *Menjelang Pulang* milik Nala.
-3. Pilih dua bulan, **Ganti karya tiap bulan**, lalu pilih *Pasang Sore*. Isi sewa 225000 dan ongkir 50000 per karya, ditanggung kafe. Baca ketentuan, centang persetujuan, kirim penawaran.
-4. Pilih **Lihat sebagai Nala Pratiwi**. Klik **Tawar ulang**, ubah tarif menjadi 250000, lalu kirim. Kembali lewat **Lihat sebagai Kopi Sela**, periksa riwayat dan setujui. Rincian dapat dicetak atau disimpan sebagai PDF lewat dialog cetak browser.
-5. Catat titik serah kafe dan titik pengembalian di sisi seniman. Coba konfirmasi pembayaran, penyerahan, pemeriksaan dan pemasangan. Gunakan keterangan serta gambar contoh saja. Tombol ganti peran hanya muncul di antara dua akun contoh pada mode demo.
-6. Buka **QR karya** dan unduh PNG. Akhiri siklus melalui konfirmasi pengembalian oleh kafe dan penerimaan oleh seniman. Untuk rotasi, proses dilanjutkan dengan lukisan berikutnya.
-
-Untuk menguji pengajuan dari sisi seniman, masuk sebagai **Seniman**, buka **Ruang Pamer**, pilih Kopi Sela, lalu **Ajukan Karya**. Gunakan periode yang masih kosong.
-
-## Data dan konfigurasi PHP lokal
-
-- Folder `public/` adalah satu-satunya akar web. `public/index.html` perlu dibuka melalui PHP agar sesi dan API berfungsi. GitHub menyimpan kode. Hosting statis saja tidak menjalankan backend ini.
-- PHP membuat basis data, folder foto, bukti dan sesi secara otomatis di `data/`. Folder ini diabaikan Git. Cadangkan seluruh folder untuk memindahkan data lokal.
-- `MUSEA_DATA` mengatur lokasi data. `MUSEA_DEMO=1` mengisi data fiktif saat pertama membuat basis data dan mengaktifkan pilihan akun contoh pada koneksi lokal. Gunakan lokasi baru untuk menguji akun sungguhan tanpa contoh.
-- Untuk menjalankan basis data bersih di port lain gunakan `MUSEA_DATA="$PWD/data/mandiri" MUSEA_DEMO=0 php -d upload_max_filesize=7M -d post_max_size=8M -S 127.0.0.1:8789 -t public`. Daftar dengan dua peran di browser atau profil browser yang terpisah.
-- Kode QR memuat URL halaman. Alamat 127.0.0.1 hanya membuka server di perangkat itu sendiri. Untuk pemakaian di kafe, jalankan aplikasi di alamat HTTPS yang dapat diakses pengunjung, kemudian buat dan cetak QR dari alamat tersebut.
-- Akun contoh dapat diakses pengguna lain di laptop. Jangan memasukkan alamat asli atau bukti transaksi nyata ke akun contoh. Kontak publik opsional berbeda dari alamat email login.
-
-## Struktur aplikasi
-
-| Bagian | Fungsi |
+| Bagian | Implementasi |
 | --- | --- |
-| `public/app.js` dan `public/style.css` | Halaman utama, profil, koleksi, pencarian, Studio, pratinjau dan QR |
-| `public/match.js` | Pencocokan tag, ukuran dan periode kosong |
-| `public/rental.js` dan `public/rental.css` | Penawaran, jadwal rotasi, rincian biaya, linimasa dan cetak |
-| `api/musea.js` dan `cloud/client.js` | API Vercel, koneksi Supabase Auth dan Storage, sesi |
-| `cloud/schema.sql`, `cloud/service.mjs` dan `cloud/db.mjs` | PostgreSQL, hak akses, transaksi dan riwayat pajang |
-| `app/venues.json`, `app/exhibitions.json` | Tempat dan periode pajang fiktif |
-| `public/api.php` | API HTTP internal, sesi dan pemeriksaan akses |
-| `app/core.php` | Validasi, penyimpanan gambar, katalog dan profil |
-| `app/rentals.php` | Perhitungan ulang di server, reservasi, tawar ulang dan serah terima |
-| `app/schema.sql` dan `app/rentals.sql` | Struktur awal dan migrasi tabel. Migrasi kolom bukti juga berjalan saat inisialisasi API |
-| `app/seed.php` | Akun, lukisan dan kafe fiktif |
+| Frontend | HTML5, CSS responsif, dan JavaScript dengan ES modules tanpa framework UI. |
+| Data demo | Berkas JSON berisi 16 karya, 12 ruang, dan 21 catatan pajang fiktif. Perubahan disimpan di IndexedDB pada browser pengguna. |
+| Situs utama | API Node.js 24 di Vercel dengan Supabase Auth, PostgreSQL, dan Storage. |
+| Versi lokal alternatif | PHP 8.2+ dan SQLite. Versi ini menggunakan penyimpanan terpisah. |
+| Hosting | Vercel untuk situs utama dan mode demo. |
 
-## Pengujian
+## 5. Alur Pengguna
 
-Tes memakai Node.js 24 dan PostgreSQL lokal melalui PGlite. Tabel akun Auth disimulasikan untuk pengujian tanpa akses produksi. Tes integrasi memakai Python 3.9+, curl dan PHP. Basis data tes bersifat sementara.
+### Menyewa dua lukisan secara bergantian
+
+1. Buka [Menjelang Pulang di mode demo](https://musea-ecru.vercel.app/?demo=1#/karya/7). Pilih **Ajukan sewa → Pemilik tempat · Kopi Sela**.
+2. Pilih **Dinding bangku panjang** dan lanjutkan ke **Atur sewa**. Pilih dua bulan yang kosong, aktifkan **Ganti karya tiap bulan**, lalu pilih *Pasang Sore* untuk bulan kedua.
+3. Tawarkan Rp225.000 per bulan. Pilih kurir dan tetapkan ongkir pulang pergi Rp50.000 per karya yang ditanggung pemilik tempat. Lengkapi ketentuan, centang persetujuan, lalu pilih **Kirim penawaran**.
+4. Pilih **Lihat sebagai Nala Pratiwi → Tawar ulang**. Ubah tarif menjadi Rp250.000 per bulan dan kirim tawaran baru.
+5. Kembali melalui **Lihat sebagai Kopi Sela**. Periksa total **Rp600.000**, terdiri dari Rp500.000 sewa dua bulan dan Rp100.000 ongkir dua karya. Pilih **Setujui sewa** dan konfirmasi.
+6. Ikuti petunjuk serah terima di Studio. Ganti peran sesuai giliran sampai karya pertama kembali, lalu lanjutkan dengan lukisan kedua. Buka **Riwayat** pada halaman masing-masing karya untuk melihat periode pajangnya.
+
+Seniman juga bisa memulai dari [ruang Kopi Sela](https://musea-ecru.vercel.app/?demo=1#/ruang/8). Untuk mencoba pembelian, ikuti [panduan transaksi](docs/PANDUAN-PENGGUNAAN.md). Pembayaran dan pemesanan kurir dilakukan langsung oleh mitra. Musea mencatat kesepakatan dan konfirmasi mereka.
+
+## 6. Menjalankan Karya
+
+**Untuk juri**, buka [mode demo](https://musea-ecru.vercel.app/?demo=1) di browser modern dengan JavaScript dan penyimpanan situs aktif. Tidak perlu instalasi atau akun Supabase.
+
+**Untuk menjalankan demo lokal**, siapkan Git, Node.js 24 dan Python 3.9+.
 
 ```sh
+git clone https://github.com/RaihanHuda/musea.git
+cd musea
 node demo/build.mjs
-node tests/match.mjs
-node tests/demo.mjs
-node tests/cloud.mjs
-python3 tests/integration.py
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-Jika PHP hanya ada di MAMP, tetapkan `PHP_BIN` ke lokasi PHP sebelum tes. Contoh pada laptop pengembangan memakai `PHP_BIN=/Applications/MAMP/bin/php/php8.3.36/bin/php python3 tests/integration.py`.
+Buka [127.0.0.1:8080](http://127.0.0.1:8080/). Proses ini menggabungkan data dari `demo/fixtures.json`, `app/collection.json`, `app/venues.json`, dan `app/exhibitions.json`. Untuk versi server, jalankan `pnpm install --frozen-lockfile` lalu `pnpm build`. Lihat [konfigurasi Supabase, opsi PHP, dan pengujian](docs/PANDUAN-PENGGUNAAN.md).
 
-## Cakupan prototipe
+## 7. Pengujian Fungsional
 
-Transfer, pembayaran ongkir, pemesanan kurir, pemeriksaan kondisi fisik dan penyelesaian keluhan dilakukan oleh mitra. Aplikasi menyimpan konfirmasi dan catatan. Sebelum dipakai untuk transaksi komersial, siapkan pemulihan akun, pencadangan terjadwal, moderasi, dan prosedur menangani sengketa.
+| Skenario | Hasil yang diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- |
+| Navigasi tamu | Katalog terbuka tanpa akun. Sewa meminta peran. | Detail karya dan riwayat tampil. Ajukan sewa membuka pemilihan profil pemilik tempat. | Lulus |
+| Match | Karya yang terlalu besar atau jadwalnya bentrok tersaring. | Uji ukuran, tanggal, dan urutan rekomendasi berhasil. | Lulus |
+| Negosiasi dan rotasi | Tarif baru diterapkan pada dua bulan. | Sewa menjadi Rp500.000 dan dua siklus serah terima selesai. | Lulus |
+| Persediaan | Pemesanan yang bertabrakan ditolak. | Jadwal ganda ditolak. Dua dinding hotel dapat dipesan terpisah. | Lulus |
+| Pembelian | Pesanan modifikasi terpisah dari penjualan karya asli. | Permintaan modifikasi berhasil dan penjualan ganda karya asli ditolak. | Lulus |
+| Navigasi papan ketik | Fokus terlihat dan tombol bisa diaktifkan. | Tab dan Shift+Tab memindahkan fokus antara Ajukan sewa dan Beli karya. Enter membuka dialog. | Lulus |
+| Tampilan mobile | Menu dan konten muat di layar. | Pada lebar 390, 975, dan 1280 piksel, halaman yang diuji tidak meluap secara horizontal. | Lulus |
 
-## Demo terpisah
+Uji antarmuka dilakukan di browser. Uji logika transaksi memakai data demo dan basis data lokal sementara. [Cara mengulang pengujian](docs/PANDUAN-PENGGUNAAN.md#pengujian).
 
-[Mode demo](https://musea-ecru.vercel.app/?demo=1) memakai data contoh dan menyimpan perubahan di browser masing-masing. Data demo lama serta data PHP di Mac tetap terpisah dari akun Supabase. Pilih **Masuk → Pilih profil lain** untuk memainkan peran Hotel Niskala atau tempat lain. Versi ini tidak memerlukan akun asli.
+## 8. Tautan Karya
 
-Jalankan `node demo/build.mjs` untuk membuat demo statis di `dist/`. QR untuk karya dan profil bawaan tersedia lintas perangkat. Entri tambahan di mode demo hanya tersedia di browser yang membuatnya.
+| Luaran | Akses |
+| --- | --- |
+| Website | [Situs utama](https://musea-ecru.vercel.app/) · [Demo interaktif](https://musea-ecru.vercel.app/?demo=1) |
+| Repositori kode sumber | [RaihanHuda/musea](https://github.com/RaihanHuda/musea) |
+| Video demo (maksimal 3 menit) | Tautan belum tersedia. |
+| Dokumen ringkasan PDF (3–5 halaman) | Tautan belum tersedia. |
 
-Untuk presentasi tanpa internet, jalankan `node demo/offline.mjs` lalu buka `MUSEA.html` dari folder proyek. File ini sudah memuat seluruh foto dan font. QR dan tautan publik dinonaktifkan di versi offline. Jika browser membatasi penyimpanan file lokal, perubahan dapat hilang setelah halaman ditutup.
+## 9. Akun Demonstrasi untuk Juri
+
+Di [mode demo](https://musea-ecru.vercel.app/?demo=1), pilih **Masuk** dan gunakan profil **Kopi Sela** (pemilik tempat), **Nala Pratiwi** (seniman), atau **Alya Putri** (pembeli). Profil demo tidak memerlukan kata sandi. Seluruh perubahan hanya berlaku di browser tersebut. Gunakan data fiktif dan tetap di tab yang sama saat berganti peran.
+
+## 10. Tim Pengembang
+
+**24 TO 25** dari Institut Teknologi PLN. Identitas pribadi anggota disampaikan melalui kanal resmi panitia.
+
+## 11. Lisensi dan Atribusi
+
+Repositori ini belum menetapkan lisensi terbuka untuk kode Musea. Ilustrasi katalog dibuat dengan generator gambar untuk simulasi. Profil, tempat, dan riwayat demo bersifat fiktif.
+
+- [DM Sans](public/vendor/DM-LICENSE.txt) dan [Instrument Serif](public/vendor/Serif-LICENSE.txt) menggunakan SIL Open Font License.
+- [Lucide](public/vendor/Lucide-LICENSE.txt) menyediakan ikon antarmuka.
+- [QR Code Generator](public/vendor/QR-LICENSE.txt) karya Kazuhiko Arase digunakan untuk membuat kode QR.
+
+Lihat [rincian aset](ASSETS.md) dan [template resmi AXIS](https://github.com/axis-competition/submission-template).
+
+---
+
+**AXIS 2026**
+
+*Where Innovation Meets Web Technology.*
