@@ -95,7 +95,7 @@ Uji antarmuka dilakukan di browser. Uji logika transaksi memakai data demo dan b
 | --- | --- |
 | Website | [Situs utama](https://musea-ecru.vercel.app/) · [Demo interaktif](https://musea-ecru.vercel.app/?demo=1) |
 | Repositori kode sumber | [RaihanHuda/musea](https://github.com/RaihanHuda/musea) |
-| Video demo | [Tonton demo lengkap di Google Drive (5:03)](https://drive.google.com/file/d/1EXdvPXu2Jnn4zUhpZWXA036ZwCG0GZX6/view?usp=sharing) |
+| Video demo | [Tonton demo lengkap di Google Drive (2:58)](https://drive.google.com/file/d/1EXdvPXu2Jnn4zUhpZWXA036ZwCG0GZX6/view?usp=sharing) |
 | Dokumen ringkasan | [Proposal Musea (PDF, 5 halaman)](https://drive.google.com/file/d/1e9oIWZBESXR2tcKkX0YxLir_zQklpS9X/view?usp=sharing) |
 
 ## 9. Akun Demonstrasi untuk Juri

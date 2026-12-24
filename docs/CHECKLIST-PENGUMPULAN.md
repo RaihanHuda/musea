@@ -33,8 +33,8 @@ Pemeriksaan 24 Desember 2026. Centang menandai hal yang sudah diperiksa. Kotak k
 ## Berkas dan pengumpulan akhir
 
 - [x] [Proposal Musea (PDF, 5 halaman)](https://drive.google.com/file/d/1e9oIWZBESXR2tcKkX0YxLir_zQklpS9X/view?usp=sharing) dapat diakses tanpa login dan sudah ditautkan di bagian 8 README.
-- [x] [Video demo lengkap (5:03)](https://drive.google.com/file/d/1EXdvPXu2Jnn4zUhpZWXA036ZwCG0GZX6/view?usp=sharing) dapat diakses tanpa login dan sudah ditautkan di bagian 8 README.
-- [ ] Cocokkan durasi rekaman dengan ketentuan terakhir dari panitia sebelum pengumpulan.
+- [x] [Video demo lengkap (2:58)](https://drive.google.com/file/d/1EXdvPXu2Jnn4zUhpZWXA036ZwCG0GZX6/view?usp=sharing) dapat diakses tanpa login dan sudah ditautkan di bagian 8 README.
+- [x] Durasi video sudah diperiksa dan berada di bawah batas 3 menit.
 - [ ] Buka situs, demo, repositori, PDF, dan video dari jendela privat tanpa login. Coba alur utama, buka seluruh halaman PDF, dan putar video sampai selesai.
 - [ ] Lengkapi informasi tim dan karya sesuai Lampiran C melalui kanal panitia. Periksa kembali bahwa tautan GitHub mengarah ke repositori Musea.
 - [ ] Kirim seluruh berkas melalui [formulir pengumpulan](https://forms.gle/z6LmuzqaYRqVUZaNA) sebelum tenggat dan simpan bukti pengiriman secara privat.
