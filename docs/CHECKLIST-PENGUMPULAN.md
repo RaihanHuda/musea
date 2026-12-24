@@ -33,7 +33,8 @@ Pemeriksaan 24 Desember 2026. Centang menandai hal yang sudah diperiksa. Kotak k
 ## Berkas dan pengumpulan akhir
 
 - [ ] Siapkan PDF ringkasan **3–5 halaman** dan masukkan tautan yang bisa dibuka juri ke bagian 8 README.
-- [ ] Unggah rekaman penggunaan web **maksimal 3 menit** ke YouTube atau Google Drive dengan akses publik atau melalui tautan. Masukkan tautan video ke bagian 8 README.
+- [x] [Video demo lengkap (5:03)](https://drive.google.com/file/d/1EXdvPXu2Jnn4zUhpZWXA036ZwCG0GZX6/view?usp=sharing) dapat diakses tanpa login dan sudah ditautkan di bagian 8 README.
+- [ ] Siapkan video AXIS **maksimal 3 menit**. Unggah ke YouTube atau Google Drive, periksa akses tanpa login, lalu cantumkan tautan versi lomba di README dan formulir.
 - [ ] Buka situs, demo, repositori, PDF, dan video dari jendela privat tanpa login. Coba alur utama, buka seluruh halaman PDF, dan putar video sampai selesai.
 - [ ] Lengkapi informasi tim dan karya sesuai Lampiran C melalui kanal panitia. Periksa kembali bahwa tautan GitHub mengarah ke repositori Musea.
 - [ ] Kirim seluruh berkas melalui [formulir pengumpulan](https://forms.gle/z6LmuzqaYRqVUZaNA) sebelum tenggat dan simpan bukti pengiriman secara privat.
@@ -57,7 +58,7 @@ Gunakan [langkah demo](../README.md#5-alur-pengguna) untuk memeriksa fitur dan [
 ### Lampiran C · Bahan isian formulir
 
 - **Tim dan karya** — 24 TO 25, Institut Teknologi PLN, Musea, kategori A. Isi program studi, nama ketua, anggota, dan NIM hanya di kanal resmi.
-- **Tautan** — [Website](https://musea-ecru.vercel.app/) dan [repositori](https://github.com/RaihanHuda/musea). Tambahkan URL video setelah tersedia.
+- **Tautan** — [Website](https://musea-ecru.vercel.app/) · [Repositori](https://github.com/RaihanHuda/musea) · [Demo lengkap](https://drive.google.com/file/d/1EXdvPXu2Jnn4zUhpZWXA036ZwCG0GZX6/view?usp=sharing). Untuk formulir AXIS, gunakan versi maksimal 3 menit.
 - **Langkah uji** — Buka [Menjelang Pulang](https://musea-ecru.vercel.app/?demo=1#/karya/7), ajukan sewa sebagai Kopi Sela, tawar ulang sebagai Nala Pratiwi, lalu setujui sebagai Kopi Sela.
 - **Masalah dan solusi** — Seniman perlu mencegah dua tempat memesan lukisan yang sama pada periode yang bertabrakan. Musea menyatukan jadwal, kesepakatan biaya, dan catatan serah terima sehingga kedua pihak bisa melacak lokasi dan ketersediaan karya.
 - **Tiga fitur utama** — Match dan pratinjau dinding, negosiasi sewa dengan rotasi bulanan, serta pencatatan persediaan dan riwayat pajang.

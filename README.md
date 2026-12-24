@@ -8,9 +8,9 @@
 
 **Perguruan Tinggi:** Institut Teknologi PLN
 
-**Status proyek:** Siap diuji secara daring. Video dan PDF menyusul.
+**Status proyek:** Siap diuji secara daring. Video demo lengkap tersedia. PDF menyusul.
 
-[Buka Musea](https://musea-ecru.vercel.app/) · [Coba sewa tanpa daftar](https://musea-ecru.vercel.app/?demo=1#/karya/7) · [Panduan penggunaan](docs/PANDUAN-PENGGUNAAN.md) · [Checklist pengumpulan](docs/CHECKLIST-PENGUMPULAN.md)
+[Buka Musea](https://musea-ecru.vercel.app/) · [Coba sewa tanpa daftar](https://musea-ecru.vercel.app/?demo=1#/karya/7) · [Tonton demo](https://drive.google.com/file/d/1EXdvPXu2Jnn4zUhpZWXA036ZwCG0GZX6/view?usp=sharing) · [Panduan penggunaan](docs/PANDUAN-PENGGUNAAN.md) · [Checklist pengumpulan](docs/CHECKLIST-PENGUMPULAN.md)
 
 ![Lukisan lanskap sawah di dinding kafe dalam katalog Musea](public/assets/hero.webp)
 
@@ -95,7 +95,7 @@ Uji antarmuka dilakukan di browser. Uji logika transaksi memakai data demo dan b
 | --- | --- |
 | Website | [Situs utama](https://musea-ecru.vercel.app/) · [Demo interaktif](https://musea-ecru.vercel.app/?demo=1) |
 | Repositori kode sumber | [RaihanHuda/musea](https://github.com/RaihanHuda/musea) |
-| Video demo (maksimal 3 menit) | Tautan belum tersedia. |
+| Video demo | [Tonton demo lengkap di Google Drive (5:03)](https://drive.google.com/file/d/1EXdvPXu2Jnn4zUhpZWXA036ZwCG0GZX6/view?usp=sharing) |
 | Dokumen ringkasan PDF (3–5 halaman) | Tautan belum tersedia. |
 
 ## 9. Akun Demonstrasi untuk Juri
